@@ -1,0 +1,330 @@
+{
+  "format": "protocol-notebook/1",
+  "title": "New Nanofbodies Testing DELFIA",
+  "sections": {
+    "introduction": [
+      {
+        "type": "text",
+        "md": "",
+        "html": "<p><p><ol><li>2</li><li>2</li><li>3</li><li><br></li></ol></p></p><div><br></div><div>1.</div><div>1.&nbsp;</div><div><br></div><div>1.&nbsp;</div><div><br></div><div><div>1.&nbsp;</div></div><div>d</div><div>-&nbsp;</div>",
+        "done": false
+      }
+    ],
+    "materials": [
+      {
+        "type": "text",
+        "md": "",
+        "html": "<p>d</p><p><br></p><div>d</div><div><br></div><div><br></div>",
+        "done": false
+      }
+    ],
+    "procedure": [
+      {
+        "type": "text",
+        "md": "# Getting Ready (Coating)",
+        "done": false
+      },
+      {
+        "type": "step",
+        "md": "**BEFORE ANYTHING:** the day before, coat the MaxiSorp plates with anti-FLAG IgG, 50 µL in every well.\nStock is 1 mg/mL and needs to be 2.5 µg/mL in PBS.",
+        "stepTitle": "Hello step",
+        "html": "<p><b>BEFORE ANYTHING:</b> the day before, coat the MaxiSorp plates with anti-FLAG IgG, 50 µL in every well.</p><p>Stock is 1 mg/mL and needs to be 2.5 µg/mL in PBS.</p><p><br></p><p>dwefwe</p>",
+        "done": false
+      },
+      {
+        "type": "table",
+        "name": "Coating mix",
+        "rows": [
+          [
+            "Total vol needed (mL)",
+            "Stock conc. (mg/mL)",
+            "Desired conc. (µg/mL)",
+            "IgG stock vol. (µL)",
+            "Buffer vol. (mL)"
+          ],
+          [
+            "84",
+            "1",
+            "2.5",
+            "=A2*C2/B2",
+            "=A2-D2/1000"
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "=SUM(C2",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "cellHtml": [
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ],
+        "cellAlign": [
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            "",
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "type": "text",
+        "md": "# Actual DELFIA Process (4 h)",
+        "done": false
+      },
+      {
+        "type": "step",
+        "md": "Wash plates 3 times with PBS + 0.1% Tween",
+        "stepTitle": "eeeewfewfewfwefweffefefefe",
+        "done": false
+      },
+      {
+        "type": "step",
+        "md": "Block with 200 µL of PBS + 3% milk for 1 h at RT.",
+        "stepTitle": "",
+        "html": "<p>Block with 200 µL of PBS + 3% milk for 1 h at RT.</p>",
+        "done": false
+      },
+      {
+        "type": "step",
+        "md": "",
+        "stepTitle": "",
+        "done": false
+      },
+      {
+        "type": "text",
+        "md": "",
+        "html": "<ol><li><br></li></ol>",
+        "done": false
+      },
+      {
+        "type": "table",
+        "name": "Table3",
+        "rows": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ],
+        "cellHtml": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ],
+        "cellAlign": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "name": "Table2",
+        "rows": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ],
+        "cellHtml": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ],
+        "cellAlign": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ]
+      },
+      {
+        "type": "table",
+        "name": "Table4",
+        "rows": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ],
+        "cellHtml": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ],
+        "cellAlign": [
+          [
+            "",
+            "",
+            ""
+          ],
+          [
+            "",
+            "",
+            ""
+          ]
+        ]
+      }
+    ],
+    "notes": [
+      {
+        "type": "text",
+        "md": "",
+        "html": "<p>Okay this is epic.</p><p>d</p><p>d</p><p><br></p><p>d</p><p><br></p><p><br></p><p><ol><li><br></li></ol></p>"
+      }
+    ]
+  },
+  "modified": "2026-10-24T15:36:50.201Z"
+}

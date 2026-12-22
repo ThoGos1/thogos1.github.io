@@ -1,0 +1,1464 @@
+:root {
+  --ink: #1b2430;
+  --ac: #1f4fd8;
+  --doc-accent: #1f4fd8; /* top line and Materials arrows, changed from the toolbar */
+  --bd: #d8dde6;
+  --mu: #7b8494;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font:
+    15px/1.55 system-ui,
+    -apple-system,
+    'Segoe UI',
+    sans-serif;
+  color: var(--ink);
+  background: #eef1f5;
+}
+
+/* ---------- Header and toolbar ---------- */
+
+.bar {
+  position: sticky;
+  top: var(--tabs-height, 0px);
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 18px;
+  background: #fff;
+  border-bottom: 1px solid var(--bd);
+}
+
+.bar b {
+  margin-right: 8px;
+  font-weight: 650;
+}
+
+/* Name and logo (put logo.png next to the HTML file) */
+.bar .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-right: 12px;
+  font-size: 24px;
+  font-weight: 750;
+  letter-spacing: -0.01em;
+}
+
+.logo {
+  height: 36px;
+  width: auto;
+  max-width: 140px;
+}
+
+/* Page switcher in the header: Protocol / Notes */
+.tabs {
+  display: flex;
+  gap: 4px;
+  margin-right: auto;
+}
+
+/* ---- Tabs for the open protocols, above the header ----
+   (.tabs, further up, is something else: the Protocol / Notes buttons in the header) */
+.doc-tabs {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  padding: 6px 12px 0 8px;
+  background: #e8ecf2;
+  border-bottom: 1px solid var(--bd);
+}
+
+/* The arrow at the left: rolls the tabs up into a thin strip, and back */
+.doc-tabs-toggle {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 26px;
+  height: 26px;
+  margin-bottom: 3px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+}
+
+.doc-tabs-toggle:hover {
+  background: rgba(255, 255, 255, 0.7);
+  color: var(--ink);
+}
+
+/* Points up while the tabs are shown: click to roll them up */
+.doc-tabs-toggle svg {
+  transform: rotate(180deg);
+}
+
+.doc-tabs.collapsed {
+  padding-top: 0;
+}
+
+.doc-tabs.collapsed .doc-tabs-toggle {
+  height: 18px;
+  margin-bottom: 0;
+}
+
+/* Points down while the tabs are rolled up: click to show them again */
+.doc-tabs.collapsed .doc-tabs-toggle svg {
+  transform: none;
+}
+
+.doc-tabs.collapsed .doc-tab-list,
+.doc-tabs.collapsed .doc-tab-add {
+  display: none;
+}
+
+.doc-tab-list {
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+  min-width: 0; /* lets the tabs scroll sideways instead of stretching the page */
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.doc-tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 1 200px;
+  min-width: 120px;
+  padding: 0 4px;
+  border-radius: 8px 8px 0 0;
+  color: var(--mu);
+}
+
+.doc-tab:hover {
+  background: rgba(255, 255, 255, 0.6);
+}
+
+/* The tab that is open: white like the header below it, with a line of the accent color on top */
+.doc-tab.on {
+  background: #fff;
+  box-shadow: inset 0 2px 0 var(--ac);
+  color: var(--ink);
+}
+
+.doc-tab-name {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 4px 7px 8px;
+  overflow: hidden;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.doc-tab-name:hover {
+  color: var(--ink);
+}
+
+.doc-tab.on .doc-tab-name {
+  font-weight: 600;
+}
+
+/* The dot: this protocol was changed since it was last downloaded */
+.doc-tab-dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--ac);
+}
+
+.doc-tab-close,
+.doc-tab-add {
+  display: grid;
+  place-items: center;
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--mu);
+  line-height: 1;
+}
+
+.doc-tab-close {
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+  font-size: 16px;
+}
+
+.doc-tab-add {
+  width: 26px;
+  height: 26px;
+  margin-bottom: 3px;
+  border-radius: 6px;
+  font-size: 18px;
+}
+
+.doc-tab-close:hover,
+.doc-tab-add:hover {
+  background: rgba(27, 36, 48, 0.1);
+  color: var(--ink);
+}
+
+.format-bar {
+  position: sticky;
+  top: calc(var(--tabs-height, 0px) + var(--bar-height, 60px));
+  z-index: 4;
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 18px;
+  background: #fff;
+  border-bottom: 1px solid var(--bd);
+}
+
+/* The formatting buttons are centered; the accent color button sits alone at the right */
+.tb-main {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+button,
+.btn {
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--bd);
+  background: #fff;
+  border-radius: 6px;
+  padding: 4px 11px;
+  cursor: pointer;
+}
+
+button:hover,
+.btn:hover {
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.tabs button.active {
+  background: #e7eeff;
+  border-color: var(--ac);
+  color: var(--ac);
+}
+
+.pri {
+  background: var(--ac) !important;
+  color: #fff !important;
+  border-color: var(--ac) !important;
+}
+
+/* ---------- Page ---------- */
+
+main {
+  max-width: 880px;
+  margin: 22px auto;
+  padding: 38px 46px 50px;
+  background: #fff;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+}
+
+h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  margin: 0 0 6px;
+  padding-bottom: 6px;
+  font-weight: 600;
+  outline: 0;
+  border-bottom: 2px solid var(--doc-accent);
+}
+
+h1:empty::before {
+  content: 'Untitled protocol';
+  color: #b5bcc8;
+}
+
+h2 {
+  font-size: 20px;
+  margin: 32px 0 8px;
+  font-weight: 600;
+  color: #5a6475;
+}
+
+section {
+  counter-reset: st;
+}
+
+/* Only the page chosen in the header is shown (the tabs set data-page on #doc) */
+#doc[data-page='protocol'] #notes {
+  display: none;
+}
+
+#doc[data-page='notes'] section:not(#notes) {
+  display: none;
+}
+
+/* ---------- Blocks ---------- */
+
+.blk {
+  position: relative;
+  margin: 3px 0;
+  padding: 2px 0;
+}
+
+/* Materials: every line gets a blue arrow, including the first one */
+.material-item {
+  display: flex;
+  align-items: flex-start;
+}
+
+.material-item .rich {
+  flex: 1;
+  min-width: 0;
+}
+
+.material-item .rich > p,
+.material-item .rich > div {
+  position: relative;
+  padding-left: 20px;
+}
+
+.material-item .rich > p::before,
+.material-item .rich > div::before {
+  content: '';
+  position: absolute;
+  left: 4px;
+  top: 0.62em;
+  box-sizing: border-box;
+  width: 6px;
+  height: 6px;
+  border-top: 2px solid var(--doc-accent);
+  border-right: 2px solid var(--doc-accent);
+  transform: rotate(45deg);
+}
+
+/* Procedure steps: checkbox, number and first line of text share the same center line */
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  counter-increment: st;
+}
+
+.step .body,
+.body {
+  flex: 1;
+  min-width: 0;
+}
+
+.ck {
+  flex: none;
+  width: 17px;
+  height: 17px;
+  margin: 3px 0 0;
+  accent-color: var(--ac);
+}
+
+.num {
+  flex: none;
+  min-width: 24px;
+  height: 23px;
+  line-height: 23px;
+  color: #000;
+  font-size: 17px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.num::before {
+  content: counter(st) '.';
+}
+
+.ck:checked ~ .body {
+  opacity: 0.5;
+}
+
+/* Move up / move down / delete buttons, shown when hovering a block */
+.ctl {
+  position: absolute;
+  right: 0;
+  top: -11px;
+  display: none;
+  gap: 2px;
+  background: #fff;
+  z-index: 2;
+}
+
+.blk:hover .ctl,
+.blk:focus-within .ctl {
+  display: flex;
+}
+
+.ctl button {
+  padding: 0 6px;
+  font-size: 12px;
+  line-height: 20px;
+}
+
+@media (hover: none) {
+  .ctl {
+    display: flex;
+  }
+}
+
+/* ---------- Rich text ---------- */
+
+.ph {
+  color: #b5bcc8;
+}
+
+.edit {
+  display: block;
+}
+
+.rich {
+  min-height: 26px;
+  padding: 1px 6px;
+  outline: 0;
+  border-radius: 4px;
+}
+
+.rich:empty::before {
+  content: 'Click to write…';
+  color: #b5bcc8;
+}
+
+/* Nothing written yet: a grey hint on the first line. That line is a real (empty) paragraph,
+   so nothing moves when the first letter is typed */
+.blk:not(.material-item) .rich.is-empty > p:first-child::before {
+  content: 'Click to write…';
+  color: #b5bcc8;
+}
+
+.rich:focus {
+  box-shadow: none;
+}
+
+.rich p {
+  margin: 2px 0;
+}
+
+.rich > p:first-child,
+.rich > h3:first-child,
+.rich > h4:first-child {
+  margin-top: 0;
+}
+
+.rich > p:last-child {
+  margin-bottom: 0;
+}
+
+.rich h3 {
+  font-size: 22px;
+  line-height: 1.3;
+  margin: 12px 0 4px;
+}
+
+.rich h4 {
+  font-size: 18px;
+  line-height: 1.3;
+  margin: 10px 0 3px;
+}
+
+.rich h5 {
+  font-size: 15px;
+  margin: 8px 0 2px;
+}
+
+.rich ul,
+.rich ol {
+  margin: 2px 0;
+  padding-left: 40px;
+}
+
+.rich code {
+  background: #eef0f4;
+  padding: 0 4px;
+  border-radius: 3px;
+}
+
+/* An empty title shows a grey hint */
+.rich h3:has(> br:only-child)::before {
+  content: 'Write a title…';
+  color: #b5bcc8;
+}
+
+/* Lists inside lists: a. b. c. and i. ii. iii. for numbers, a dash and a square for bullets */
+.rich ol ol {
+  list-style-type: lower-alpha;
+}
+
+.rich ol ol ol {
+  list-style-type: lower-roman;
+}
+
+.rich ol ol ol ol {
+  list-style-type: decimal;
+}
+
+.rich ul ul {
+  list-style-type: '– ';
+}
+
+.rich ul ul ul {
+  list-style-type: square;
+}
+
+.rich a,
+td a {
+  color: var(--ac);
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.step-title {
+  margin: 0 0 2px;
+  font-weight: 650;
+  outline: 0;
+}
+
+.step-title:empty::before {
+  content: 'Step title';
+  color: #b5bcc8;
+}
+
+.step .rich {
+  margin-left: 22px;
+}
+
+/* Groups of toolbar buttons: a grey pill with flat buttons, like in Benchling */
+.tb2 {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 8px;
+  background: #eef0f3;
+}
+
+.tb2 button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  font-size: 14px;
+}
+
+.tb2 button:hover {
+  background: #dfe3ea;
+  color: var(--ink);
+}
+
+.tb2 button.active {
+  background: #dbe5ff;
+  color: var(--ac);
+}
+
+.tb2 button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.tb2 button:disabled:hover {
+  background: transparent;
+  color: inherit;
+}
+
+/* The only wider buttons: the decimal places buttons in the table toolbar */
+.tb2 button.wide {
+  width: auto;
+  padding: 0 9px;
+  font: 600 12px ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* Text color button and its palette */
+.color-menu,
+.symbol-menu,
+.accent-menu {
+  position: relative;
+}
+
+.color-button {
+  flex-direction: column;
+  gap: 1px;
+}
+
+.color-a {
+  font-weight: 700;
+  line-height: 1;
+}
+
+.color-bar {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--ink);
+}
+
+.palette {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 30;
+  display: grid;
+  grid-template-columns: repeat(5, 24px);
+  gap: 6px;
+  padding: 8px;
+  background: #fff;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(27, 36, 48, 0.15);
+}
+
+.palette[hidden] {
+  display: none;
+}
+
+.tb2 .swatch {
+  min-width: 24px;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px var(--bd);
+}
+
+.tb2 .swatch:hover {
+  box-shadow: 0 0 0 2px var(--ac);
+}
+
+/* The accent palette opens towards the left, so it stays on screen */
+.accent-menu .palette {
+  left: auto;
+  right: 0;
+}
+
+/* Insert symbol menu */
+.palette.symbols {
+  grid-template-columns: repeat(10, 28px);
+  gap: 2px;
+}
+
+.tb2 .sym {
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+}
+
+/* Italic button: a real italic I. Superscript / subscript buttons: bigger x */
+.tb2 .serif {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 17px;
+}
+
+.tb2 .script-btn span {
+  font-size: 17px;
+  line-height: 1;
+}
+
+.tb2 .script-btn sup,
+.tb2 .script-btn sub {
+  position: relative;
+  font-size: 0.55em;
+  line-height: 0;
+  vertical-align: baseline;
+}
+
+.tb2 .script-btn sup {
+  top: -0.8em;
+}
+
+.tb2 .script-btn sub {
+  top: 0.55em;
+}
+
+/* Export dropdown in the header */
+.menu-wrap {
+  position: relative;
+}
+
+.menu-wrap > button::after {
+  content: '';
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 9px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  vertical-align: middle;
+  transform: rotate(45deg);
+}
+
+.menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 40;
+  min-width: 230px;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  box-shadow: 0 6px 18px rgba(27, 36, 48, 0.15);
+}
+
+.menu button {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.menu button:hover {
+  background: #eef2ff;
+  color: var(--ac);
+}
+
+/* ---------- Tables (laid out like Benchling) ---------- */
+
+.tb {
+  margin: 8px 0 14px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: #fff;
+}
+
+/* Title bar: table number, name and the download button */
+.table-caption {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--bd);
+}
+
+.table-title {
+  color: var(--ink);
+  font-weight: 700;
+}
+
+.tn {
+  flex: 1;
+  min-width: 40px;
+  font-weight: 600;
+  outline: 0;
+}
+
+.tn:empty::before {
+  content: 'Write name…';
+  color: #b5bcc8;
+}
+
+.icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  background: #eef0f3;
+}
+
+.icon-btn:hover {
+  background: #dfe3ea;
+  color: var(--ink);
+}
+
+.icon-btn.copied {
+  background: #dbe5ff;
+  color: var(--ac);
+}
+
+.caption-buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.table-tools {
+  display: flex;
+  gap: 8px;
+}
+
+/* Toolbar row: alignment buttons and the formula bar */
+.table-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-bottom: 1px solid var(--bd);
+}
+
+.formula-label {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.fx {
+  padding: 3px 9px;
+  border-radius: 8px;
+  background: #eef0f3;
+  color: var(--mu);
+  font: italic 15px Georgia, serif;
+}
+
+.formula-editor {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+}
+
+.formula {
+  display: block;
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--bd);
+  border-radius: 4px;
+  background: transparent;
+  font: 13px ui-monospace, Menlo, Consolas, monospace;
+}
+
+/* While a cell is selected the text is drawn by .formula-view, so references can be colored */
+.formula:not(:disabled) {
+  color: transparent;
+  caret-color: var(--ink);
+}
+
+.formula-view {
+  position: absolute;
+  inset: 0;
+  padding: 6px 9px;
+  overflow: hidden;
+  white-space: pre;
+  font: 13px ui-monospace, Menlo, Consolas, monospace;
+  pointer-events: none;
+  color: var(--ink);
+}
+
+.formula:focus {
+  outline-color: var(--ac);
+}
+
+/* The grid: grey surface, white cells, grey column letters and row numbers */
+.sc {
+  position: relative; /* the fill handle is placed inside */
+  overflow-x: auto;
+  padding: 0 8px 8px 0;
+  background: #f5f6f8;
+}
+
+table {
+  border-collapse: collapse;
+  table-layout: fixed;
+  background: #fff;
+}
+
+td,
+th {
+  border: 1px solid var(--bd);
+  padding: 3px 10px;
+  vertical-align: top;
+  overflow-wrap: anywhere;
+}
+
+td {
+  position: relative; /* for the error triangle */
+  height: 28px;
+  font-size: 14px;
+  line-height: 1.4;
+  outline: 0;
+  -webkit-user-select: none;
+  user-select: none; /* dragging over cells selects cells, not text */
+}
+
+td[contenteditable='true'] {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+td.is-num {
+  text-align: right;
+}
+
+/* A formula that ended in an error: small red triangle in the top right corner */
+td.err::after {
+  content: '';
+  position: absolute;
+  top: 0;
+  right: 0;
+  border-style: solid;
+  border-width: 0 9px 9px 0;
+  border-color: transparent #dc2626 transparent transparent;
+}
+
+td.err[contenteditable='true']::after {
+  display: none;
+}
+
+/* Formatting of whole cells (bold, italic, underline, strike) */
+td.f-b {
+  font-weight: 700;
+}
+
+td.f-i {
+  font-style: italic;
+}
+
+td.f-u {
+  text-decoration: underline;
+}
+
+td.f-s {
+  text-decoration: line-through;
+}
+
+td.f-u.f-s {
+  text-decoration: underline line-through;
+}
+
+/* Grip on the right edge of a column letter: drag it to change the column width */
+.grip {
+  position: absolute;
+  top: 0;
+  right: -3px;
+  bottom: 0;
+  z-index: 2;
+  width: 7px;
+  cursor: col-resize;
+}
+
+th.lbl {
+  position: relative;
+  background: #f5f6f8;
+  color: var(--ink);
+  font: 700 13px system-ui;
+  text-align: center;
+  vertical-align: middle;
+  padding: 3px 12px;
+}
+
+tr:first-child th.lbl {
+  height: 34px;
+}
+
+tr > th.lbl:first-child {
+  width: 46px;
+  padding: 3px;
+  font-size: 14px;
+  font-weight: 400;
+  text-align: center;
+}
+
+td:focus {
+  box-shadow: inset 0 0 0 1px var(--bd);
+}
+
+/* Selected cells: a blue frame around the whole selection and a light tint inside
+   (the cell the selection started in stays white, like in Excel) */
+td.rng {
+  box-shadow:
+    var(--rt, 0 0 #0000),
+    var(--rb, 0 0 #0000),
+    var(--rl, 0 0 #0000),
+    var(--rr, 0 0 #0000);
+}
+
+td.rng:not(.anchor) {
+  background: #e8efff;
+}
+
+td.rng-t {
+  --rt: inset 0 2px 0 0 var(--ac);
+}
+
+td.rng-b {
+  --rb: inset 0 -2px 0 0 var(--ac);
+}
+
+td.rng-l {
+  --rl: inset 2px 0 0 0 var(--ac);
+}
+
+td.rng-r {
+  --rr: inset -2px 0 0 0 var(--ac);
+}
+
+/* A cell used by the formula you are looking at or typing: colored outline, set from the
+   script together with a light background of the same color (like Excel) */
+td.ref {
+  box-shadow: inset 0 0 0 2px var(--ref);
+}
+
+/* Cells the fill handle is being dragged over */
+td.fill-target {
+  background: #eef3ff;
+  outline: 1px dashed var(--ac);
+  outline-offset: -1px;
+}
+
+/* The small blue square in the lower right corner of the selection */
+.fill-handle {
+  position: absolute;
+  z-index: 3;
+  width: 8px;
+  height: 8px;
+  border: 1px solid #fff;
+  background: var(--ac);
+  cursor: crosshair;
+}
+
+/* Footer: add rows, add / remove columns and the row count */
+.table-foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--bd);
+  border-radius: 0 0 7px 7px;
+  background: #f5f6f8;
+}
+
+.add-count {
+  width: 64px;
+  padding: 4px 8px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: #fff;
+  font: inherit;
+}
+
+.foot-btn {
+  border: 0;
+  background: #e6e8ed;
+}
+
+.foot-btn:hover {
+  background: #dadee6;
+  color: var(--ink);
+}
+
+.row-count {
+  margin-left: auto;
+  color: var(--mu);
+}
+
+.add {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+  opacity: 0.5;
+}
+
+.add:hover {
+  opacity: 1;
+}
+
+.add button {
+  font-size: 13px;
+  padding: 1px 10px;
+  border-style: dashed;
+}
+
+/* ---------- Function suggestions, shown under the cell being typed in ---------- */
+
+.ac {
+  position: fixed;
+  z-index: 20;
+  width: 360px;
+  max-height: 300px;
+  overflow-y: auto;
+  padding: 4px;
+  background: #fff;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(27, 36, 48, 0.18);
+}
+
+.ac .fn {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 10px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  text-align: left;
+}
+
+.ac .fn.on {
+  background: #eceef2;
+  color: inherit;
+}
+
+.fn-icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  color: #8fa3b8;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.fn-text {
+  display: block;
+  min-width: 0;
+}
+
+.fn-head b {
+  margin-right: 1px;
+  font-weight: 650;
+}
+
+.fn-head code {
+  color: var(--mu);
+  font: 12.5px ui-monospace, Menlo, Consolas, monospace;
+}
+
+.fn-desc {
+  display: block;
+  color: var(--mu);
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+/* ---------- Code block, date stamp ---------- */
+
+/* What you type (the textarea) lies on top of a colored copy of the same text. Both need
+   exactly the same font, padding and spacing, or the colors drift away from the letters.
+   The strip at the top (--code-head) is left free for the language name in the corner */
+.code-wrap {
+  --code-head: 34px;
+  position: relative;
+  margin: 4px 0;
+  padding-top: var(--code-head);
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  background: #f3f5f8;
+}
+
+/* The language name: a small box of its own, inside the code box in the top right corner.
+   It is still a picker, click to change it */
+.code-lang {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  z-index: 1;
+  height: 22px;
+  padding: 0 22px 0 9px;
+  border: 1px solid var(--bd);
+  border-radius: 6px;
+  background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%237b8494' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 7px center / 8px;
+  box-shadow: 0 1px 2px rgba(27, 36, 48, 0.08);
+  color: var(--ink);
+  font: 12px system-ui, sans-serif;
+  appearance: none;
+  -webkit-appearance: none;
+  cursor: pointer;
+}
+
+.code-lang:hover,
+.code-lang:focus {
+  outline: 0;
+  border-color: var(--ac);
+}
+
+.code-wrap:focus-within {
+  border-color: var(--ac);
+}
+
+.code-view,
+.code-input {
+  margin: 0;
+  padding: 4px 14px 10px;
+  border: 0;
+  font: 13px/1.5 ui-monospace, Menlo, Consolas, monospace;
+  white-space: pre;
+  tab-size: 2;
+}
+
+.code-view {
+  position: absolute;
+  inset: var(--code-head) 0 0 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.code-view code {
+  padding: 0;
+  background: none;
+  font: inherit;
+}
+
+.code-input {
+  display: block;
+  position: relative;
+  width: 100%;
+  min-height: 4.5em;
+  outline: 0;
+  background: transparent;
+  color: transparent; /* the colored copy shows the text, this one only shows the cursor */
+  caret-color: var(--ink);
+  overflow-x: auto;
+  resize: none;
+}
+
+.code-input::placeholder {
+  color: #b5bcc8;
+}
+
+.code-input::selection {
+  background: rgba(31, 79, 216, 0.25);
+}
+
+/* Colors */
+.tok-comment {
+  color: #7b8494;
+  font-style: italic;
+}
+
+.tok-string {
+  color: #15803d;
+}
+
+.tok-number {
+  color: #ea580c;
+}
+
+.tok-keyword {
+  color: #7c3aed;
+  font-weight: 600;
+}
+
+.tok-call {
+  color: #1f4fd8;
+}
+
+.tok-variable {
+  color: #0e7490;
+}
+
+.rich .stamp {
+  display: inline-block;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: #eef2ff;
+  color: #3b4a73;
+  font-size: 13px;
+  white-space: nowrap;
+  user-select: all;
+}
+
+/* The date and time button is only shown on the Notes page */
+body:not([data-page='notes']) .notes-only {
+  display: none;
+}
+
+/* ---------- Print ---------- */
+
+@page {
+  margin: 14mm;
+}
+
+@media print {
+  body {
+    background: #fff;
+    font-size: 12px;
+  }
+
+  .doc-tabs,
+  .bar,
+  .ctl,
+  .add,
+  .tb2,
+  .format-bar,
+  .table-bar,
+  .table-foot,
+  .icon-btn,
+  .fill-handle,
+  .ac,
+  .lbl,
+  .ph {
+    display: none !important;
+  }
+
+  main {
+    margin: 0;
+    padding: 0;
+    border: 0;
+    max-width: none;
+  }
+
+  .blk {
+    break-inside: avoid;
+  }
+
+  td,
+  th {
+    border-color: #777;
+  }
+
+  td.ref,
+  td.rng {
+    background: none !important;
+    box-shadow: none;
+  }
+}
+
+@media (max-width: 700px) {
+  main {
+    margin: 0;
+    padding: 18px 14px;
+    border: 0;
+    border-radius: 0;
+  }
+}
+
+/* ---------- Dialog (Add link) ---------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+  background: rgba(27, 36, 48, 0.4);
+}
+
+.modal[hidden] {
+  display: none;
+}
+
+.modal-card {
+  width: min(560px, 100%);
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 12px 40px rgba(0, 0, 0, 0.25);
+}
+
+.modal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 22px;
+  border-bottom: 1px solid var(--bd);
+}
+
+.modal-head h2 {
+  margin: 0;
+  color: var(--ink);
+  font: 600 20px system-ui, sans-serif;
+  letter-spacing: normal;
+  text-transform: none;
+}
+
+.modal-x {
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--mu);
+  font-size: 30px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.modal-body {
+  display: grid;
+  gap: 8px;
+  padding: 18px 22px 26px;
+}
+
+.modal-body label {
+  margin-top: 6px;
+  font: 600 15px system-ui, sans-serif;
+}
+
+.modal-body input {
+  padding: 11px 14px;
+  border: 1px solid var(--bd);
+  border-radius: 8px;
+  color: var(--ink);
+  font: 16px system-ui, sans-serif;
+}
+
+.modal-body input:focus {
+  outline: 0;
+  border-color: var(--ac);
+}
+
+.modal-foot {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  padding: 14px 22px;
+  border-top: 1px solid var(--bd);
+}
+
+.modal-save {
+  padding: 10px 24px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--ac);
+  color: #fff;
+  font: 600 16px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+.modal-save:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+
+.modal-remove {
+  margin-right: auto;
+  padding: 8px 4px;
+  border: 0;
+  background: none;
+  color: #dc2626;
+  font: 15px system-ui, sans-serif;
+  cursor: pointer;
+}
+
+/* The grey "Click to write…" hint is not printed */
+@media print {
+  .rich.is-empty > p:first-child::before {
+    content: none !important;
+  }
+}

@@ -1,0 +1,3190 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>OpenProtocolKit</title>
+    <link rel="stylesheet" href="../../styles/protocols.css" />
+    <link rel="icon" type="image/png" href="favicon.png" />
+  </head>
+  <body>
+    <!-- One tab for every open protocol. The arrow at the left rolls the tabs up into a thin strip -->
+    <div class="doc-tabs" id="doc-tabs">
+      <button type="button" class="doc-tabs-toggle" id="doc-tabs-toggle" aria-expanded="true"
+        aria-label="Hide the protocol tabs" title="Hide the protocol tabs">
+        <svg viewBox="0 0 12 12" width="12" height="12" aria-hidden="true">
+          <path d="M2 4l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6"
+            stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </button>
+      <div class="doc-tab-list" id="doc-tab-list"></div>
+      <button type="button" class="doc-tab-add" id="doc-tab-add" aria-label="New protocol"
+        title="New protocol">+</button>
+    </div>
+
+    <div class="bar">
+      <b class="brand">
+        <img class="logo" src="logo.png" alt="" onerror="this.remove()" />
+        <span>OpenProtocolKit</span>
+      </b>
+      <div class="tabs">
+        <button type="button" data-page="protocol" class="active">Protocol</button>
+        <button type="button" data-page="notes">Notes</button>
+      </div>
+      <button id="bn">New</button>
+      <label class="btn">
+        Open JSON
+        <input id="fi" type="file" accept=".json,application/json" multiple hidden />
+      </label>
+      <div class="menu-wrap">
+        <button id="be" class="pri" aria-haspopup="menu">Export</button>
+        <div class="menu" id="export-menu" hidden>
+          <button type="button" data-export="json">JSON (.json) &ndash; to edit again</button>
+          <button type="button" data-export="md">Markdown (.md)</button>
+          <button type="button" data-export="txt">Plain text (.txt)</button>
+        </div>
+      </div>
+      <button id="bp">Print / PDF</button>
+    </div>
+    <div class="format-bar" id="global-toolbar"></div>
+
+    <main>
+      <h1 id="ti" contenteditable spellcheck="false"></h1>
+      <div id="doc" data-page="protocol"></div>
+    </main>
+
+    <!-- "Add link" dialog: the name and the address in one box -->
+    <div class="modal" id="link-modal" hidden>
+      <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="link-heading">
+        <div class="modal-head">
+          <h2 id="link-heading">Add link</h2>
+          <button type="button" class="modal-x" data-close aria-label="Close">&times;</button>
+        </div>
+        <div class="modal-body">
+          <label for="link-text">Text</label>
+          <input id="link-text" type="text" autocomplete="off" />
+          <label for="link-url">URL</label>
+          <input
+            id="link-url"
+            type="text"
+            inputmode="url"
+            autocomplete="off"
+            autocapitalize="off"
+            spellcheck="false"
+            placeholder="Insert a hyperlink"
+          />
+        </div>
+        <div class="modal-foot">
+          <button type="button" class="modal-remove" hidden>Remove link</button>
+          <button type="button" class="modal-save" disabled>Save</button>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      const SEC = [
+        ['introduction', 'Introduction'],
+        ['materials', 'Materials'],
+        ['procedure', 'Procedure'],
+        ['notes', 'Notes'],
+      ];
+
+      const $ = (s) => document.querySelector(s);
+      const updateStickyOffset = () => {
+        const root = document.documentElement.style;
+        root.setProperty('--tabs-height', `${$('#doc-tabs').offsetHeight}px`);
+        root.setProperty('--bar-height', `${$('.bar').offsetHeight}px`);
+      };
+      addEventListener('resize', updateStickyOffset);
+
+      const esc = (s) =>
+        String(s).replace(
+          /[&<>"]/g,
+          (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c],
+        );
+
+      const PH = '<i class="ph">Click to write…</i>';
+
+      let D,
+        dirty = false;
+
+      /* ---- markdown: # headings, - lists, 1. lists, **bold**, *italic*, `code`, _{sub}, ^{sup}, [link](https://…) ---- */
+      const inl = (t) =>
+        esc(t)
+          .replace(/`([^`]+)`/g, '<code>$1</code>')
+          .replace(/\*\*(.+?)\*\*/g, '<b>$1</b>')
+          .replace(/\*([^*]+)\*/g, '<i>$1</i>')
+          .replace(/_\{([^}]*)\}/g, '<sub>$1</sub>')
+          .replace(/\^\{([^}]*)\}/g, '<sup>$1</sup>')
+          .replace(
+            /\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)/g,
+            '<a href="$2" target="_blank" rel="noopener">$1</a>',
+          );
+      function md(src) {
+        const o = [];
+        let l = null;
+        const end = () => {
+          if (l) {
+            o.push('</' + l + '>');
+            l = null;
+          }
+        };
+        for (const ln of src.split('\n')) {
+          let m;
+          if ((m = ln.match(/^(#{1,3})\s+(.*)/))) {
+            end();
+            const n = m[1].length + 2;
+            o.push(`<h${n}>${inl(m[2])}</h${n}>`);
+          } else if ((m = ln.match(/^\s*([-*]|\d+\.)\s+(.*)/))) {
+            const t = /\d/.test(m[1]) ? 'ol' : 'ul';
+            if (l !== t) {
+              end();
+              o.push('<' + t + '>');
+              l = t;
+            }
+            o.push('<li>' + inl(m[2]) + '</li>');
+          } else {
+            end();
+            if (ln.trim()) o.push('<p>' + inl(ln) + '</p>');
+          }
+        }
+        end();
+        return o.join('');
+      }
+
+      /* ---- table formulas: =A2*C2/B2, =SUM(A2:A9), =$A$1*B2 ... the functions are listed in F below ---- */
+      const fl = (a) => a.flat(Infinity).filter(Number.isFinite);
+      const sum = (a) => fl(a).reduce((x, y) => x + y, 0);
+      /* ---- statistics behind VAR, SEM, SLOPE, TTEST and ANOVA ---- */
+      const toList = (x) => fl([x]); // a range or a single number, as a plain list of numbers
+      const mean = (a) => sum(a) / a.length;
+      const variance = (a) => sum(a.map((x) => (x - mean(a)) ** 2)) / (a.length - 1);
+
+      // Straight line through the points (xs, ys): slope, intercept and correlation r
+      const fitLine = (ys, xs) => {
+        ys = toList(ys);
+        xs = toList(xs);
+        const mx = mean(xs);
+        const my = mean(ys);
+        const sxy = sum(xs.map((x, i) => (x - mx) * (ys[i] - my)));
+        const sxx = sum(xs.map((x) => (x - mx) ** 2));
+        const syy = sum(ys.map((y) => (y - my) ** 2));
+        return { slope: sxy / sxx, intercept: my - (sxy / sxx) * mx, r: sxy / Math.sqrt(sxx * syy) };
+      };
+
+      // ln(gamma(x)), needed for the p-values below
+      const logGamma = (x) => {
+        const coefficients = [
+          76.18009172947146, -86.50532032941677, 24.01409824083091, -1.231739572450155,
+          0.001208650973866179, -0.000005395239384953,
+        ];
+        let y = x;
+        let total = 1.000000000190015;
+        coefficients.forEach((c) => (total += c / ++y));
+        const base = x + 5.5 - (x + 0.5) * Math.log(x + 5.5);
+        return -base + Math.log((2.5066282746310005 * total) / x);
+      };
+
+      // Regularized incomplete beta function: it turns a t or F value into a p-value
+      const betaInc = (x, a, b) => {
+        if (x <= 0) return 0;
+        if (x >= 1) return 1;
+        const tiny = (v) => (Math.abs(v) < 1e-30 ? 1e-30 : v);
+
+        // Continued fraction (Lentz's method)
+        const fraction = (a, b, x) => {
+          let c = 1;
+          let d = 1 / tiny(1 - ((a + b) * x) / (a + 1));
+          let h = d;
+          for (let m = 1; m <= 200; m++) {
+            const m2 = 2 * m;
+            const even = (m * (b - m) * x) / ((a + m2 - 1) * (a + m2));
+            d = 1 / tiny(1 + even * d);
+            c = tiny(1 + even / c);
+            h *= d * c;
+            const odd = (-(a + m) * (a + b + m) * x) / ((a + m2) * (a + m2 + 1));
+            d = 1 / tiny(1 + odd * d);
+            c = tiny(1 + odd / c);
+            h *= d * c;
+            if (Math.abs(d * c - 1) < 1e-12) break;
+          }
+          return h;
+        };
+
+        const front = Math.exp(
+          logGamma(a + b) - logGamma(a) - logGamma(b) + a * Math.log(x) + b * Math.log(1 - x),
+        );
+        return x < (a + 1) / (a + b + 2)
+          ? (front * fraction(a, b, x)) / a
+          : 1 - (front * fraction(b, a, 1 - x)) / b;
+      };
+
+      const F = {
+        SUM: (...a) => sum(a),
+        AVERAGE: (...a) => sum(a) / fl(a).length,
+        MIN: (...a) => Math.min(...fl(a)),
+        MAX: (...a) => Math.max(...fl(a)),
+        COUNT: (...a) => fl(a).length,
+        MEDIAN: (...a) => {
+          a = fl(a).sort((x, y) => x - y);
+          const m = a.length >> 1;
+          return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+        },
+        STDEV: (...a) => {
+          a = fl(a);
+          const m = sum(a) / a.length;
+          return Math.sqrt(sum(a.map((x) => (x - m) ** 2)) / (a.length - 1));
+        },
+        ROUND: (x, d = 0) => Math.round(x * 10 ** d) / 10 ** d,
+        SQRT: Math.sqrt,
+        ABS: Math.abs,
+        POW: (x, y) => x ** y,
+        EXP: Math.exp,
+        LN: Math.log,
+        LOG: (x, base = 10) => (base === 10 ? Math.log10(x) : Math.log(x) / Math.log(base)),
+        VAR: (...a) => variance(fl(a)),
+        SEM: (...a) => Math.sqrt(variance(fl(a)) / fl(a).length),
+        SLOPE: (ys, xs) => fitLine(ys, xs).slope,
+        INTERCEPT: (ys, xs) => fitLine(ys, xs).intercept,
+        CORREL: (xs, ys) => fitLine(ys, xs).r,
+        RSQ: (ys, xs) => fitLine(ys, xs).r ** 2,
+
+        // T-test p-value. type: 1 = paired, 2 = equal variance, 3 = unequal variance (Welch)
+        TTEST: (first, second, tails = 2, type = 3) => {
+          const x = toList(first);
+          const y = toList(second);
+          let t;
+          let df;
+          if (type === 1) {
+            const diff = x.map((v, i) => v - y[i]);
+            df = diff.length - 1;
+            t = mean(diff) / Math.sqrt(variance(diff) / diff.length);
+          } else if (type === 2) {
+            df = x.length + y.length - 2;
+            const pooled = ((x.length - 1) * variance(x) + (y.length - 1) * variance(y)) / df;
+            t = (mean(x) - mean(y)) / Math.sqrt(pooled * (1 / x.length + 1 / y.length));
+          } else {
+            const vx = variance(x) / x.length;
+            const vy = variance(y) / y.length;
+            t = (mean(x) - mean(y)) / Math.sqrt(vx + vy);
+            df = (vx + vy) ** 2 / (vx ** 2 / (x.length - 1) + vy ** 2 / (y.length - 1));
+          }
+          const twoTailed = betaInc(df / (df + t * t), df / 2, 0.5);
+          return tails === 1 ? twoTailed / 2 : twoTailed;
+        },
+
+        // One-way ANOVA p-value: give one range per group
+        ANOVA: (...groups) => {
+          groups = groups.map((g) => toList(g)).filter((g) => g.length);
+          const all = groups.flat();
+          const grandMean = mean(all);
+          const between = sum(groups.map((g) => g.length * (mean(g) - grandMean) ** 2));
+          const within = sum(groups.map((g) => sum(g.map((v) => (v - mean(g)) ** 2))));
+          const df1 = groups.length - 1;
+          const df2 = all.length - groups.length;
+          const f = between / df1 / (within / df2);
+          return betaInc(df2 / (df2 + df1 * f), df2 / 2, df1 / 2);
+        },
+      };
+      const FN = new RegExp('\\b(' + Object.keys(F).join('|') + ')\\b', 'g');
+      const num = (s) => {
+        s = String(s).trim().replace(',', '.');
+        return s !== '' && isFinite(s) ? +s : NaN;
+      };
+      function calc(g, r, c, seen = []) {
+        const raw = (g[r] || [])[c] ?? '';
+        if (raw[0] !== '=') return raw;
+        const k = r + ',' + c;
+        if (seen.includes(k)) return '#CYCLE';
+        seen = [...seen, k];
+        const cell = (i, j, rg) => {
+          const f = ((g[i] || [])[j] || '')[0] === '=',
+            v = calc(g, i, j, seen);
+          if (f && typeof v === 'string') throw v;
+          const n = typeof v === 'number' ? v : num(v);
+          return isNaN(n) ? (rg || v !== '' ? '(0/0)' : '0') : '(' + n + ')';
+        };
+        try {
+          let formula = raw.slice(1).toUpperCase().replace(/\$/g, ''); // $ only matters when filling or pasting
+          const open = (formula.match(/\(/g) || []).length;
+          const close = (formula.match(/\)/g) || []).length;
+          if (open > close) formula += ')'.repeat(open - close);
+          const e = formula
+            .replace(/([A-Z])(\d+):([A-Z])(\d+)/g, (_, a, b, c2, d) => {
+              const o = [];
+              for (let i = +b; i <= Math.min(+d, 500); i++)
+                for (let j = a.charCodeAt(0); j <= c2.charCodeAt(0); j++)
+                  o.push(cell(i - 1, j - 65, 1));
+              return '[' + o.join(',') + ']';
+            })
+            .replace(/([A-Z])(\d+)/g, (_, a, b) => cell(+b - 1, a.charCodeAt(0) - 65, 0));
+          const chk = e.replace(FN, '').replace(/\d*\.?\d+(?:e[+-]?\d+)?/gi, '0');
+          if (/[^\s\d+\-*\/().,\[\]^]/.test(chk))
+            return '#NAME?'; /* only numbers, operators and known functions may run */
+          const out = new Function(...Object.keys(F), 'return (' + e.replace(/\^/g, '**') + ')')(
+            ...Object.values(F),
+          );
+          return Number.isFinite(out) ? out : '#DIV/0!';
+        } catch (x) {
+          return typeof x === 'string' ? x : '#ERR';
+        }
+      }
+      const show = (g, r, c) => {
+        const v = calc(g, r, c);
+        return typeof v === 'number' ? String(Math.round(v * 1e6) / 1e6) : v;
+      };
+
+      // True when a cell shows a number (numbers are right-aligned, text is left-aligned)
+      const isNumber = (g, r, c) => {
+        const v = calc(g, r, c);
+        return typeof v === 'number' || !isNaN(num(v));
+      };
+
+      // A formula that ended in an error (#NAME?, #ERR, #DIV/0! ...)
+      const isError = (g, r, c) => String(g[r][c])[0] === '=' && String(calc(g, r, c))[0] === '#';
+
+      /* ---- document model ---- */
+      // n empty lines. Each one is a paragraph, so a Materials line already shows its arrow
+      const emptyLines = (n) => '<p><br></p>'.repeat(n);
+
+      const blank = () => ({
+        format: 'protocol-notebook/1',
+        version: 0, // how many times it was downloaded: ver1, ver2, ...
+        title: '',
+        sections: {
+          introduction: [{ type: 'text', md: '' }],
+          materials: [{ type: 'text', md: '', html: emptyLines(5) }],
+          procedure: [
+            { type: 'text', md: '', html: '<h3><br></h3>' },
+            ...Array.from({ length: 5 }, () => ({ type: 'step', md: '', done: false })),
+          ],
+          notes: [{ type: 'text', md: '', html: emptyLines(10) }],
+        },
+      });
+      const demo = () => ({
+        format: 'protocol-notebook/1',
+        title: 'New Nanobodies Testing DELFIA',
+        sections: {
+          notes: [
+            {
+              type: 'text',
+              md: 'Write results, observations and changes to the protocol here. Tables and formulas work on this page too.',
+            },
+          ],
+          introduction: [
+            {
+              type: 'text',
+              md: [
+                'Click any text to edit it. Markdown works: **bold**, *italic*, `# heading`, `- list`, H_{2}O, 10^{6}, [link](https://github.com).',
+                'Tables take formulas such as `=A2*C2/B2` or `=SUM(A2:A5)` (also AVERAGE, MIN, MAX, COUNT, MEDIAN, STDEV, ROUND).',
+                'Export saves the protocol as JSON (to edit again later), Markdown or plain text (to share). Open JSON (or drop the file on this page) to continue, and Print / PDF for the bench.',
+              ].join('\n'),
+            },
+          ],
+          materials: [
+            {
+              type: 'table',
+              name: 'Reagents',
+              rows: [
+                ['Material', 'Stock', 'Used for'],
+                ['Anti-FLAG IgG', '1 mg/mL', 'Coating'],
+                ['MaxiSorp plates', '', 'Coating'],
+              ],
+            },
+          ],
+          procedure: [
+            { type: 'text', md: '# Getting Ready (Coating)' },
+            {
+              type: 'step',
+              md: [
+                '**BEFORE ANYTHING:** the day before, coat the MaxiSorp plates with anti-FLAG IgG, 50 µL in every well.',
+                'Stock is 1 mg/mL and needs to be 2.5 µg/mL in PBS.',
+              ].join('\n'),
+              done: false,
+            },
+            {
+              type: 'table',
+              name: 'Coating mix',
+              rows: [
+                [
+                  'Total vol needed (mL)',
+                  'Stock conc. (mg/mL)',
+                  'Desired conc. (µg/mL)',
+                  'IgG stock vol. (µL)',
+                  'Buffer vol. (mL)',
+                ],
+                ['84', '1', '2.5', '=A2*C2/B2', '=A2-D2/1000'],
+              ],
+            },
+            { type: 'text', md: '# Actual DELFIA Process (4 h)' },
+            { type: 'step', md: 'Wash plates 3 times with PBS + 0.1% Tween', done: false },
+            { type: 'step', md: 'Block with 200 µL of PBS + 3% milk for 1 h at RT.', done: false },
+          ],
+        },
+      });
+      // Keep only the cell formatting this app knows (bold, italic, underline, strike, color, decimals)
+      const cleanStyles = (styles) => {
+        const clean = {};
+        Object.entries(styles && typeof styles === 'object' ? styles : {}).forEach(([key, st]) => {
+          if (!/^\d+,\d+$/.test(key) || !st || typeof st !== 'object') return;
+          const kept = {};
+          ['bold', 'italic', 'underline', 'strike'].forEach((flag) => {
+            if (st[flag]) kept[flag] = true;
+          });
+          if (/^#[0-9a-f]{3,8}$/i.test(st.color)) kept.color = st.color;
+          if (Number.isInteger(st.decimals) && st.decimals >= 0 && st.decimals <= 10) {
+            kept.decimals = st.decimals;
+          }
+          if (Object.keys(kept).length) clean[key] = kept;
+        });
+        return clean;
+      };
+
+      const norm = (j) => {
+        const d = blank();
+        d.title = String(j.title || '');
+        const version = Math.floor(Number(j.version));
+        d.version = Number.isFinite(version) && version > 0 ? version : 0;
+        d.accent = /^#[0-9a-f]{6}$/i.test(j.accent) ? j.accent : '';
+        SEC.forEach(([k]) => {
+          d.sections[k] = (Array.isArray(j.sections[k]) ? j.sections[k] : []).map((b) => {
+            if (b.type !== 'table')
+              return {
+                type: ['step', 'code'].includes(b.type) ? b.type : 'text',
+                md: String(b.md || ''),
+                ...(b.type === 'code' ? { code: String(b.code || ''), lang: codeLangOf(b.lang) } : {}),
+                ...(b.type === 'step' ? { stepTitle: String(b.stepTitle || '') } : {}),
+                ...(typeof b.html === 'string' ? { html: b.html } : {}),
+                done: !!b.done,
+              };
+            const R = Array.isArray(b.rows) && b.rows.length ? b.rows : [['']],
+              w = Math.max(1, ...R.map((r) => r.length));
+            return {
+              type: 'table',
+              name: String(b.name || ''),
+              rows: R.map((r) =>
+                Object.assign(
+                  Array(w).fill(''),
+                  r.map((x) => String(x ?? '')),
+                ),
+              ),
+              cellHtml: Array.isArray(b.cellHtml)
+                ? R.map((r, i) =>
+                    Array.from({ length: w }, (_, c) =>
+                      typeof (b.cellHtml[i] || [])[c] === 'string'
+                        ? b.cellHtml[i][c]
+                        : '',
+                    ),
+                  )
+                : R.map((r) => Array(w).fill('')),
+              cellAlign: Array.isArray(b.cellAlign)
+                ? R.map((r, i) =>
+                    Array.from({ length: w }, (_, c) =>
+                      ['left', 'center', 'right'].includes((b.cellAlign[i] || [])[c])
+                        ? b.cellAlign[i][c]
+                        : '',
+                    ),
+                  )
+                : R.map((r) => Array(w).fill('')),
+              cellStyle: cleanStyles(b.cellStyle),
+              colWidths: Array.isArray(b.colWidths)
+                ? b.colWidths.map((x) => Math.max(40, Math.min(600, +x || 110)))
+                : [],
+            };
+          });
+        });
+        if (!d.sections.notes.length) {
+          d.sections.notes.push({ type: 'text', md: '', html: emptyLines(10) });
+        }
+        return d;
+      };
+
+      /* ---- rendering ---- */
+      // Small line icons (same look as the Word / Benchling toolbar buttons)
+      const icon = (body, box = 16) =>
+        `<svg viewBox="0 0 ${box} ${box}" width="16" height="16" fill="none" stroke="currentColor" stroke-width="${box === 16 ? 1.5 : 2.2}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${body}</svg>`;
+
+      const ICONS = {
+        bullets: icon(`
+          <g fill="currentColor" stroke="none">
+            <circle cx="2.5" cy="4" r="1.1" />
+            <circle cx="2.5" cy="8" r="1.1" />
+            <circle cx="2.5" cy="12" r="1.1" />
+          </g>
+          <path d="M6 4h8M6 8h8M6 12h8" />`),
+        numbers: icon(`
+          <g fill="currentColor" stroke="none" font-size="4.6" font-weight="700" font-family="system-ui, sans-serif">
+            <text x="0.5" y="5.6">1</text>
+            <text x="0.5" y="9.6">2</text>
+            <text x="0.5" y="13.6">3</text>
+          </g>
+          <path d="M6 4h8M6 8h8M6 12h8" />`),
+        alignLeft: icon('<path d="M2 3h12M2 6.5h8M2 10h12M2 13.5h8" />'),
+        alignCenter: icon('<path d="M2 3h12M4 6.5h8M2 10h12M4 13.5h8" />'),
+        alignRight: icon('<path d="M2 3h12M6 6.5h8M2 10h12M6 13.5h8" />'),
+        download: icon('<path d="M8 2v8M4.5 6.5 8 10l3.5-3.5M2.5 13.5h11" />'),
+        step: icon(
+          '<rect x="2" y="2" width="5" height="5" rx="1.2" /><path d="M3.2 4.6l1.1 1.1L5.9 3.6" /><rect x="2" y="9" width="5" height="5" rx="1.2" /><path d="M9.5 4.5H14M9.5 11.5H14" />',
+        ),
+        link: icon(
+          '<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />',
+          24,
+        ),
+        code: icon('<path d="M5 4 1.5 8 5 12M11 4l3.5 4L11 12M9.2 3l-2.4 10" />'),
+        text: icon('<path d="M3 4.5V3h10v1.5M8 3v10M6 13h4" />'),
+        clock: icon('<circle cx="8" cy="8" r="6" /><path d="M8 4.5V8l2.5 1.5" />'),
+        topline: icon(
+          '<path d="M2.5 3.5h11" style="stroke: var(--doc-accent, #1f4fd8)" stroke-width="2.5" /><path d="M2.5 8h11M2.5 11.5h7" />',
+        ),
+        table: icon(
+          '<rect x="2" y="3" width="12" height="10" rx="1.5" /><path d="M2 6.5h12M2 9.8h12M6.2 3v10M9.8 3v10" />',
+        ),
+        copy: icon(
+          '<rect x="5.5" y="5.5" width="8" height="8" rx="1.5" /><path d="M10.5 5.5V4A1.5 1.5 0 0 0 9 2.5H4A1.5 1.5 0 0 0 2.5 4v5A1.5 1.5 0 0 0 4 10.5h1.5" />',
+        ),
+        paste: icon(
+          '<rect x="3" y="3.5" width="10" height="10.5" rx="1.5" /><path d="M6 3.5V3a1 1 0 0 1 1-1h2a1 1 0 0 1 1 1v.5M6 8h4M6 10.5h4" />',
+        ),
+      };
+
+      // Colors offered in the text color menu
+      const TEXT_COLORS = [
+        ['#1b2430', 'Default'],
+        ['#7b8494', 'Grey'],
+        ['#dc2626', 'Red'],
+        ['#ea580c', 'Orange'],
+        ['#ca8a04', 'Yellow'],
+        ['#16a34a', 'Green'],
+        ['#0891b2', 'Teal'],
+        ['#1f4fd8', 'Blue'],
+        ['#7c3aed', 'Purple'],
+        ['#db2777', 'Pink'],
+      ];
+      const DEFAULT_COLOR = TEXT_COLORS[0][0];
+
+      const swatches = TEXT_COLORS.map(
+        ([color, name]) =>
+          `<button type="button" class="swatch" data-color="${color}" title="${name}" aria-label="${name}" style="background:${color}"></button>`,
+      ).join('');
+
+      // The top line under the title and the arrows in Materials share one color, saved with the document
+      const DEFAULT_ACCENT = '#1f4fd8';
+      const ACCENT_COLORS = [
+        [DEFAULT_ACCENT, 'Blue (default)'],
+        ['#0891b2', 'Teal'],
+        ['#16a34a', 'Green'],
+        ['#ca8a04', 'Yellow'],
+        ['#ea580c', 'Orange'],
+        ['#dc2626', 'Red'],
+        ['#db2777', 'Pink'],
+        ['#7c3aed', 'Purple'],
+        ['#7b8494', 'Grey'],
+        ['#1b2430', 'Black'],
+      ];
+
+      const accentSwatches = ACCENT_COLORS.map(
+        ([color, name]) =>
+          `<button type="button" class="swatch" data-accent="${color}" title="${name}" aria-label="${name}" style="background:${color}"></button>`,
+      ).join('');
+
+      const applyAccent = () =>
+        document.documentElement.style.setProperty('--doc-accent', D.accent || DEFAULT_ACCENT);
+
+      function setAccent(color) {
+        D.accent = color === DEFAULT_ACCENT ? '' : color;
+        applyAccent();
+        touch();
+      }
+
+      // Symbols for the insert-symbol menu: Greek letters, then signs used in the lab
+      const GREEK = 'alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu nu xi omicron pi rho sigma tau upsilon phi chi psi omega'.split(' ');
+      const GREEK_LOWER = 'αβγδεζηθικλμνξοπρστυφχψω';
+      const SYMBOLS = [
+        ...[...GREEK_LOWER].map((ch, i) => [ch, GREEK[i]]),
+        ...[...'ΓΔΘΛΞΠΣΦΨΩ'].map((ch) => [ch, 'capital ' + GREEK[GREEK_LOWER.indexOf(ch.toLowerCase())]]),
+        ['°', 'degree'],
+        ['±', 'plus or minus'],
+        ['×', 'times'],
+        ['÷', 'divided by'],
+        ['µ', 'micro'],
+        ['≤', 'less than or equal'],
+        ['≥', 'greater than or equal'],
+        ['≈', 'approximately'],
+        ['≠', 'not equal'],
+        ['∞', 'infinity'],
+        ['√', 'square root'],
+        ['→', 'arrow right'],
+        ['←', 'arrow left'],
+        ['↑', 'arrow up'],
+        ['↓', 'arrow down'],
+        ['↔', 'arrow both ways'],
+      ];
+
+      const symbolButtons = SYMBOLS.map(
+        ([ch, name]) =>
+          `<button type="button" class="sym" data-symbol="${ch}" title="${name}" aria-label="${name}">${ch}</button>`,
+      ).join('');
+
+      const TOOLBAR = `
+  <div class="tb-main">
+  <div class="tb2">
+    <button type="button" data-cmd="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+    <button type="button" data-cmd="italic" title="Italic" aria-label="Italic"><i class="serif">I</i></button>
+    <button type="button" data-cmd="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+    <button type="button" data-cmd="strikeThrough" title="Strikethrough" aria-label="Strikethrough"><s>S</s></button>
+    <button type="button" class="script-btn" data-cmd="superscript" title="Superscript" aria-label="Superscript"><span>x<sup>2</sup></span></button>
+    <button type="button" class="script-btn" data-cmd="subscript" title="Subscript" aria-label="Subscript"><span>x<sub>2</sub></span></button>
+  </div>
+  <div class="tb2 color-menu">
+    <button type="button" class="color-button" data-menu title="Text color" aria-label="Text color">
+      <span class="color-a">A</span>
+      <span class="color-bar"></span>
+    </button>
+    <div class="palette" hidden>${swatches}</div>
+  </div>
+  <div class="tb2">
+    <button type="button" data-block="h3" title="Title (bold, bigger)" aria-label="Title"><b>H1</b></button>
+    <button type="button" data-block="h4" title="Heading (bold)" aria-label="Heading"><b>H2</b></button>
+  </div>
+  <div class="tb2">
+    <button type="button" data-cmd="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list">${ICONS.bullets}</button>
+    <button type="button" data-cmd="insertOrderedList" title="Numbered list" aria-label="Numbered list">${ICONS.numbers}</button>
+  </div>
+  <div class="tb2 symbol-menu">
+    <button type="button" data-act="insert-link" title="Link (Ctrl+K). Click a link to open it. To edit one, select it and press Ctrl+K" aria-label="Insert link">${ICONS.link}</button>
+    <button type="button" data-menu title="Insert symbol" aria-label="Insert symbol">Ω</button>
+    <button type="button" class="notes-only" data-act="insert-time" title="Insert the current date and time" aria-label="Insert date and time">${ICONS.clock}</button>
+    <div class="palette symbols" hidden>${symbolButtons}</div>
+  </div>
+  <div class="tb2">
+    <button type="button" data-act="add-step" title="Add step" aria-label="Add step">${ICONS.step}</button>
+    <button type="button" data-act="insert-table" title="Insert table" aria-label="Insert table">${ICONS.table}</button>
+    <button type="button" data-act="insert-code" title="Insert code block" aria-label="Insert code block">${ICONS.code}</button>
+    <button type="button" data-act="insert-text" title="Insert text" aria-label="Insert text">${ICONS.text}</button>
+    <button type="button" data-act="paste-table" title="Paste the copied table" aria-label="Paste the copied table" disabled>${ICONS.paste}</button>
+  </div>
+  </div>
+  <div class="tb2 accent-menu">
+    <button type="button" data-menu title="Accent color: top line and Materials arrows" aria-label="Accent color">${ICONS.topline}</button>
+    <div class="palette" hidden>${accentSwatches}</div>
+  </div>`;
+
+      const ALIGN_TOOLBAR = `
+  <div class="tb2">
+    <button type="button" data-align="left" title="Align left" aria-label="Align left">${ICONS.alignLeft}</button>
+    <button type="button" data-align="center" title="Align center" aria-label="Align center">${ICONS.alignCenter}</button>
+    <button type="button" data-align="right" title="Align right" aria-label="Align right">${ICONS.alignRight}</button>
+  </div>`;
+
+      const DECIMALS_TOOLBAR = `
+  <div class="tb2">
+    <button type="button" class="wide" data-decimals="-1" title="Fewer decimal places" aria-label="Fewer decimal places">.00→.0</button>
+    <button type="button" class="wide" data-decimals="1" title="More decimal places" aria-label="More decimal places">.0→.00</button>
+  </div>`;
+      $('#global-toolbar').innerHTML = TOOLBAR;
+
+      // Move up / move down / delete buttons shown when hovering a block
+      const CONTROLS = `
+  <div class="ctl">
+    <button data-a="up">↑</button>
+    <button data-a="dn">↓</button>
+    <button data-a="rm">✕</button>
+  </div>`;
+
+      // A table block: title bar, toolbar with formula bar, the editable grid and a footer
+      function tableHTML(b, number) {
+        const g = b.rows;
+
+        // Column widths (110px unless the column was resized) and the total width of the grid
+        const widths = g[0].map((_, c) => (b.colWidths && b.colWidths[c]) || 110);
+        const colgroup =
+          '<col style="width:46px">' + widths.map((w) => `<col style="width:${w}px">`).join('');
+        const total = 46 + widths.reduce((sum, w) => sum + w, 0);
+
+        // Column letters (A, B, C...) above the grid, each with a grip to resize the column
+        const letters = g[0]
+          .map(
+            (_, c) =>
+              `<th class="lbl">${String.fromCharCode(65 + c)}<span class="grip" data-col="${c}"></span></th>`,
+          )
+          .join('');
+
+        // One row per table row: row number plus editable cells showing computed values
+        const rows = g
+          .map((row, r) => {
+            const cells = row
+              .map((_, c) => {
+                const style = cellStyleOf(b, r, c);
+                const classes = [
+                  isNumber(g, r, c) ? 'is-num' : '',
+                  isError(g, r, c) ? 'err' : '',
+                  ...Object.entries(FLAG_CLASS)
+                    .filter(([flag]) => style[flag])
+                    .map(([, cls]) => cls),
+                ]
+                  .join(' ')
+                  .trim();
+                const align = (b.cellAlign[r] && b.cellAlign[r][c]) || '';
+                const css = [align && `text-align:${align}`, style.color && `color:${style.color}`]
+                  .filter(Boolean)
+                  .join(';');
+                return `<td tabindex="0" spellcheck="false" data-r="${r}" data-c="${c}" data-align="${align}" class="${classes}"${css ? ` style="${css}"` : ''}>${cellView(b, r, c)}</td>`;
+              })
+              .join('');
+            return `<tr><th class="lbl">${r + 1}</th>${cells}</tr>`;
+          })
+          .join('');
+
+        return `
+    <div class="tb">
+
+      <div class="table-caption">
+        <span class="table-title">Table ${number}</span>
+        <span class="tn" contenteditable spellcheck="false" data-f="name">${esc(b.name)}</span>
+        <span class="caption-buttons">
+          <button type="button" class="icon-btn" data-a="copy" title="Copy table (paste it with the table button in the toolbar)" aria-label="Copy table">${ICONS.copy}</button>
+          <button type="button" class="icon-btn" data-a="csv" title="Download as CSV" aria-label="Download as CSV">${ICONS.download}</button>
+        </span>
+      </div>
+
+      <div class="table-bar">
+        <div class="table-tools">${ALIGN_TOOLBAR}${DECIMALS_TOOLBAR}</div>
+        <label class="formula-label">
+          <span class="fx">ƒ<sub>x</sub></span>
+          <span class="formula-editor">
+            <span class="formula-view" aria-hidden="true"></span>
+            <input class="formula" type="text" placeholder="Select a cell" disabled>
+          </span>
+        </label>
+      </div>
+
+      <div class="sc">
+        <table style="width:${total}px">
+          <colgroup>${colgroup}</colgroup>
+          <tr><th class="lbl"></th>${letters}</tr>
+          ${rows}
+        </table>
+      </div>
+
+      <div class="table-foot">
+        <input class="add-count" type="number" min="1" max="100" value="1" aria-label="Number of rows to add">
+        <button type="button" class="foot-btn" data-a="r+">Add rows</button>
+        <button type="button" class="foot-btn" data-a="c+">+ Col</button>
+        <button type="button" class="foot-btn" data-a="r-">− Row</button>
+        <button type="button" class="foot-btn" data-a="c-">− Col</button>
+        <span class="row-count">${g.length} ${g.length === 1 ? 'row' : 'rows'}</span>
+      </div>
+    </div>`;
+      }
+
+      // A text block or a numbered step: rendered view plus a hidden editor
+      const richContent = (b) =>
+        (typeof b.html === 'string' ? b.html : md(b.md)) || emptyLines(1); // nothing written = one empty line
+
+      function textHTML(b) {
+        if (b.type === 'code') {
+          const options = CODE_LANGS.map(
+            ([id, name]) => `<option value="${id}"${id === b.lang ? ' selected' : ''}>${name}</option>`,
+          ).join('');
+          return `
+    <div class="body">
+      <div class="code-wrap">
+        <select class="code-lang" aria-label="Programming language">${options}</select>
+        <pre class="code-view" aria-hidden="true"><code></code></pre>
+        <textarea class="code-input" spellcheck="false" wrap="off" placeholder="Write or paste code…" aria-label="Code block">
+${esc(b.code || '')}</textarea>
+      </div>
+    </div>`;
+        }
+
+        const checkbox =
+          b.type === 'step'
+            ? `<input type="checkbox" class="ck"${b.done ? ' checked' : ''}><span class="num"></span>`
+            : '';
+
+        return `
+    ${checkbox}
+    <div class="body">
+
+      <div class="edit">
+        ${b.type === 'step' ? `<div class="step-title" contenteditable="true" data-f="stepTitle">${esc(b.stepTitle || '')}</div>` : ''}
+        <div class="rich" contenteditable="true" spellcheck="true">${richContent(b)}</div>
+      </div>
+    </div>`;
+      }
+
+      // Wrapper around any block; s = section key, i = index within the section
+      function blockHTML(b, s, i, tableNumber) {
+        const inner = b.type === 'table' ? tableHTML(b, tableNumber) : textHTML(b);
+        const materialClass = s === 'materials' && b.type === 'text' ? ' material-item' : '';
+
+        return `
+    <div class="blk ${b.type}${materialClass}" data-s="${s}" data-i="${i}">
+
+      ${CONTROLS}
+
+      ${inner}
+    </div>`;
+      }
+
+      // One section (Introduction / Materials / Procedure) with its blocks and add buttons
+      function sectionHTML(key, title, tableNumber) {
+        const blocks = D.sections[key]
+          .map((b, i) => {
+            const number = b.type === 'table' ? tableNumber.next++ : undefined;
+            return blockHTML(b, key, i, number);
+          })
+          .join('');
+
+        const addButtons = (key === 'procedure' ? ['text', 'step', 'table'] : ['text', 'table'])
+          .map((t) => {
+            const label = t[0].toUpperCase() + t.slice(1);
+            return `<button data-a="add" data-s="${key}" data-t="${t}">+ ${label}</button>`;
+          })
+          .join('');
+
+        return `
+    <section id="${key}">
+
+      <h2>${title}</h2>
+      ${blocks}
+
+      <div class="add">${addButtons}</div>
+    </section>`;
+      }
+
+      // Redraw the whole document from the data in D
+      function render() {
+        // Redrawing empties the page for a moment, which would throw the view up.
+        // So remember how far the page and every table were scrolled, and go back there afterwards
+        const page = { left: window.scrollX, top: window.scrollY };
+        const tableKey = (scroller) => {
+          const block = scroller.closest('.blk');
+          return block.dataset.s + '-' + block.dataset.i;
+        };
+        const tableScroll = {};
+        document.querySelectorAll('.blk .sc').forEach((scroller) => {
+          tableScroll[tableKey(scroller)] = scroller.scrollLeft;
+        });
+
+        clearRange();
+        $('#ti').textContent = D.title;
+        tabTitle();
+        applyAccent();
+        const tableNumber = { next: 1 };
+        $('#doc').innerHTML = SEC.map(([key, title]) =>
+          sectionHTML(key, title, tableNumber),
+        ).join('');
+        document.querySelectorAll('.rich').forEach(wrapLooseNodes);
+        document.querySelectorAll('.rich').forEach(markEmpty);
+        document.querySelectorAll('textarea.code-input').forEach(paintCode);
+        rememberTables();
+
+        window.scrollTo({ ...page, behavior: 'instant' });
+        document.querySelectorAll('.blk .sc').forEach((scroller) => {
+          scroller.scrollLeft = tableScroll[tableKey(scroller)] || 0;
+        });
+      }
+
+      /* ---- undo and redo inside tables (the browser itself only undoes typed text) ---- */
+      const tableState = new WeakMap(); // table block -> how it looked after its last change
+      const tableHistory = new WeakMap(); // table block -> { past: [old versions], future: [undone versions] }
+
+      // A table as text, without its caption (typing a caption does not count as a table change)
+      const tableData = (b) => JSON.stringify({ ...b, name: undefined });
+      const allTables = () =>
+        Object.values(D.sections)
+          .flat()
+          .filter((b) => b.type === 'table');
+
+      // After drawing: remember how each table looks, so that even its first change can be undone
+      const rememberTables = () => {
+        allTables().forEach((b) => {
+          if (!tableState.has(b)) tableState.set(b, tableData(b));
+        });
+      };
+
+      // After every change: a table that looks different puts its old version on the undo list.
+      // While a cell is being typed in nothing is added, so that whole edit becomes one step
+      const recordTableChanges = () => {
+        if (document.querySelector('td[data-editing="true"]')) return;
+        allTables().forEach((b) => {
+          const now = tableData(b);
+          const before = tableState.get(b);
+          tableState.set(b, now);
+          if (before === undefined || before === now) return;
+          const history = tableHistory.get(b) || { past: [], future: [] };
+          history.past = [...history.past, before].slice(-100);
+          history.future = [];
+          tableHistory.set(b, history);
+        });
+      };
+
+      // One change back in the table that `cell` is in (redo = true: one change forward again)
+      function undoTable(cell, redo) {
+        const b = bOf(cell);
+        const history = tableHistory.get(b);
+        const steps = history && (redo ? history.future : history.past);
+        if (!steps || !steps.length) return;
+
+        (redo ? history.past : history.future).push(tableData(b));
+        const { r, c } = cellPos(cell);
+        const { s, i } = cell.closest('.blk').dataset;
+        const caption = b.name;
+        Object.keys(b).forEach((key) => delete b[key]);
+        Object.assign(b, JSON.parse(steps.pop()), { name: caption });
+        tableState.set(b, tableData(b)); // so touch() does not take this for a new change
+
+        render();
+        touch();
+        const tb = $(`#${s} .blk[data-i="${i}"] .tb`);
+        cellAt(tb, Math.min(r, b.rows.length - 1), Math.min(c, b.rows[0].length - 1)).focus();
+      }
+
+      /* ---- open protocols: one tab each, like in Benchling ---- */
+      // A tab holds the protocol itself, whether it has unsaved changes, and the page
+      // (Protocol or Notes) and scroll position it was left on. D is the protocol that is shown
+      const TABS_KEY = 'protocol-notebook-tabs';
+      const COLLAPSED_KEY = 'protocol-notebook-tabs-collapsed';
+      const makeTab = (doc) => ({ doc, dirty: false, page: 'protocol', scroll: 0 });
+      const tabs = [];
+      let shownTab = 0;
+      let keepTimer;
+
+      // The open protocols are kept in the browser, so they are still there after a reload.
+      // Writing waits until typing pauses, because all of the protocols are written together
+      function keepTabs() {
+        clearTimeout(keepTimer);
+        keepTimer = setTimeout(writeTabs, 300);
+      }
+      function writeTabs() {
+        try {
+          localStorage.setItem(TABS_KEY, JSON.stringify({ shown: shownTab, tabs }));
+        } catch {}
+      }
+      addEventListener('pagehide', writeTabs);
+
+      // Draw the tab bar (a dot on a tab means: changed since it was last downloaded)
+      function drawTabs() {
+        const list = $('#doc-tab-list');
+        const scrolledTo = list.scrollLeft;
+        list.innerHTML = tabs
+          .map((tab, i) => {
+            const name = esc(tab.doc.title.trim() || 'Untitled protocol');
+            const dot = tab.dirty
+              ? '<i class="doc-tab-dot" title="Changed since it was last downloaded"></i>'
+              : '';
+            return `
+              <div class="doc-tab${i === shownTab ? ' on' : ''}">
+                <button type="button" class="doc-tab-name" data-tab="${i}" title="${name}">${name}</button>
+                ${dot}
+                <button type="button" class="doc-tab-close" data-close="${i}" aria-label="Close ${name}">&times;</button>
+              </div>`;
+          })
+          .join('');
+        list.scrollLeft = scrolledTo;
+      }
+
+      // Before another protocol is shown: remember how far this one was scrolled
+      function stashTab() {
+        tabs[shownTab].scroll = window.scrollY;
+      }
+
+      // Put the protocol of the shown tab on the page, on the page (Protocol or Notes) it was left on
+      function loadTab() {
+        const tab = tabs[shownTab];
+        D = tab.doc;
+        dirty = tab.dirty;
+        render();
+        showPage(tab.page);
+        window.scrollTo({ top: tab.scroll, behavior: 'instant' });
+        drawTabs();
+        $('.doc-tab.on').scrollIntoView({ block: 'nearest', inline: 'nearest' });
+        keepTabs();
+      }
+
+      function showTab(i) {
+        stashTab();
+        shownTab = i;
+        loadTab();
+      }
+
+      function openTab(doc) {
+        stashTab();
+        tabs.push(makeTab(doc));
+        shownTab = tabs.length - 1;
+        loadTab();
+      }
+
+      function closeTab(i) {
+        const warning = 'This protocol has changes you have not downloaded yet (Export → JSON). Close it anyway?';
+        if (tabs[i].dirty && !confirm(warning)) return;
+        tabs.splice(i, 1);
+
+        // Another tab was closed: the shown one stays, but may have moved one place to the left
+        if (i !== shownTab) {
+          if (i < shownTab) shownTab -= 1;
+          drawTabs();
+          keepTabs();
+          return;
+        }
+
+        // The shown tab was closed: show its neighbour (and never leave the page without a protocol)
+        if (!tabs.length) tabs.push(makeTab(blank()));
+        shownTab = Math.min(i, tabs.length - 1);
+        loadTab();
+      }
+
+      // The arrow at the left rolls the tabs up into a thin strip, and back. For working without distractions
+      function setTabsCollapsed(collapsed) {
+        const toggle = $('#doc-tabs-toggle');
+        const label = collapsed ? 'Show the protocol tabs' : 'Hide the protocol tabs';
+        $('#doc-tabs').classList.toggle('collapsed', collapsed);
+        toggle.title = label;
+        toggle.setAttribute('aria-label', label);
+        toggle.setAttribute('aria-expanded', String(!collapsed));
+        updateStickyOffset();
+        try {
+          localStorage.setItem(COLLAPSED_KEY, collapsed ? '1' : '0');
+        } catch {}
+      }
+
+      $('#doc-tabs').onclick = (e) => {
+        const close = e.target.closest('[data-close]');
+        const tab = e.target.closest('[data-tab]');
+        if (close) closeTab(Number(close.dataset.close));
+        else if (tab && Number(tab.dataset.tab) !== shownTab) showTab(Number(tab.dataset.tab));
+      };
+      $('#doc-tab-add').onclick = () => openTab(blank());
+      $('#doc-tabs-toggle').onclick = () =>
+        setTabsCollapsed(!$('#doc-tabs').classList.contains('collapsed'));
+
+      const touch = (d = true) => {
+        dirty = d;
+        tabs[shownTab].dirty = d;
+        recordTableChanges();
+        keepTabs();
+        drawTabs();
+      };
+
+      /* ---- files ---- */
+      const fileBase = () =>
+        D.title
+          .trim()
+          .replace(/[\\/:*?"<>|]+/g, '')
+          .replace(/\s+/g, '_') || 'protocol';
+
+      function download(text, filename, type) {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob([text], { type }));
+        link.download = filename;
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+      }
+
+      // JSON keeps everything, so the file can be opened again and edited.
+      // Every download is a new version: Title_ver1.json, Title_ver2.json, ...
+      function save() {
+        D.version += 1;
+        const json = JSON.stringify({ ...D, modified: new Date().toISOString() }, null, 2);
+        download(json, `${fileBase()}_ver${D.version}.json`, 'application/json');
+        touch(false); // not edited since this download; also keeps the new version number in the browser
+      }
+
+      /* ---- export as Markdown or plain text (to share with people who do not use this page) ---- */
+
+      // Rich text (the HTML kept in the document) as lines of Markdown or plain text.
+      // bullets = true turns every paragraph into a "- " line (used for the Materials list).
+      function richToLines(html, md, bullets = false) {
+        const root = document.createElement('div');
+        root.innerHTML = html;
+        const items = []; // { kind: 'p' | 'li' | 'h', text }
+
+        // Put **, * or ~~ around text without letting spaces end up inside the marks
+        const wrap = (mark, text) => {
+          if (!md || !text.trim()) return text;
+          const [, before, core, after] = text.match(/^(\s*)([\s\S]*?)(\s*)$/);
+          return before + mark + core + mark + after;
+        };
+
+        const inline = (node) => {
+          if (node.nodeType === 3) return node.textContent;
+          if (node.nodeType !== 1) return '';
+          const text = [...node.childNodes].map(inline).join('');
+          switch (node.tagName) {
+            case 'B':
+            case 'STRONG':
+              return wrap('**', text);
+            case 'I':
+            case 'EM':
+              return wrap('*', text);
+            case 'S':
+            case 'STRIKE':
+            case 'DEL':
+              return wrap('~~', text);
+            case 'U':
+              return md ? `<u>${text}</u>` : text;
+            case 'SUP':
+              return md ? `<sup>${text}</sup>` : '^' + text;
+            case 'SUB':
+              return md ? `<sub>${text}</sub>` : '_' + text;
+            case 'CODE':
+              return md ? '`' + text + '`' : text;
+            case 'A':
+              return md && node.getAttribute('href') ? `[${text}](${node.getAttribute('href')})` : text;
+            case 'BR':
+              return md ? '  \n' : '\n';
+            default:
+              return text;
+          }
+        };
+
+        const isList = (node) => node.nodeType === 1 && /^[UO]L$/.test(node.tagName);
+        const list = (node, depth) => {
+          [...node.children].forEach((li, i) => {
+            const own = [...li.childNodes].filter((n) => !isList(n)).map(inline).join('').trim();
+            const bullet = node.tagName === 'OL' ? `${i + 1}. ` : '- ';
+            items.push({ kind: 'li', text: '  '.repeat(depth) + bullet + own });
+            [...li.childNodes].filter(isList).forEach((nested) => list(nested, depth + 1));
+          });
+        };
+
+        [...root.childNodes].forEach((node) => {
+          if (isList(node)) {
+            list(node, 0);
+            return;
+          }
+          const text = inline(node).trim();
+          if (!text) return;
+          if (node.nodeType === 1 && /^H[3-5]$/.test(node.tagName)) {
+            items.push({ kind: 'h', text: md ? '#'.repeat(+node.tagName[1]) + ' ' + text : text });
+          } else {
+            items.push({ kind: bullets ? 'li' : 'p', text: bullets ? '- ' + text : text });
+          }
+        });
+
+        // A blank line between paragraphs, but list items stay together
+        const lines = [];
+        items.forEach((item, i) => {
+          if (i && !(item.kind === 'li' && items[i - 1].kind === 'li')) lines.push('');
+          lines.push(item.text);
+        });
+        return lines;
+      }
+
+      // A table as a Markdown table, or as aligned columns in plain text
+      function tableLines(b, number, md) {
+        const cellText = (r, c) => {
+          const style = cellStyleOf(b, r, c);
+          const html = cellContent(b, r, c);
+          let text = html ? richToLines(html, md).join(' ') : String(showCell(b, r, c));
+          text = text.replace(/\s*\n\s*/g, ' ').trim();
+          if (md && !html && text) {
+            if (style.strike) text = `~~${text}~~`;
+            if (style.italic) text = `*${text}*`;
+            if (style.bold) text = `**${text}**`;
+          }
+          return md ? text.replace(/\|/g, '\\|') : text;
+        };
+        const grid = b.rows.map((row, r) => row.map((_, c) => cellText(r, c)));
+        const caption = `Table ${number}` + (b.name.trim() ? `: ${b.name.trim()}` : '');
+
+        if (md) {
+          const row = (cells) => '| ' + cells.join(' | ') + ' |';
+          const marks = { left: ':---', center: ':---:', right: '---:' };
+          const align = b.rows[0].map((_, c) => marks[(b.cellAlign[0] && b.cellAlign[0][c]) || ''] || '---');
+          return [`**${caption}**`, '', row(grid[0]), row(align), ...grid.slice(1).map(row)];
+        }
+        const widths = grid[0].map((_, c) => Math.max(3, ...grid.map((row) => row[c].length)));
+        const row = (cells) => cells.map((text, c) => text.padEnd(widths[c])).join(' | ').trimEnd();
+        return [caption, row(grid[0]), widths.map((w) => '-'.repeat(w)).join('-+-'), ...grid.slice(1).map(row)];
+      }
+
+      // The whole protocol as Markdown (md = true) or as plain text (md = false)
+      function toText(md) {
+        const out = [];
+        const addHeading = (text, level) => {
+          if (md) out.push('#'.repeat(level) + ' ' + text, '');
+          else out.push(text, (level === 1 ? '=' : '-').repeat(Math.max(3, text.length)), '');
+        };
+
+        addHeading(D.title.trim() || 'Untitled protocol', 1);
+
+        let tableNumber = 1;
+        SEC.forEach(([key, title]) => {
+          const body = [];
+          let step = 0;
+
+          D.sections[key].forEach((b) => {
+            let lines;
+            if (b.type === 'table') {
+              lines = tableLines(b, tableNumber++, md);
+            } else if (b.type === 'step') {
+              const text = richToLines(richContent(b), md);
+              const name = (b.stepTitle || '').trim();
+              if (!name && !text.length) return; // an empty step is left out
+              const first = name ? (md ? `**${name}**` : name) : text.shift();
+              lines = [`${++step}. ${first}`, ...text.map((line) => (line ? '   ' + line : line))];
+            } else if (b.type === 'code') {
+              const code = (b.code || '').replace(/\s+$/, '');
+              if (!code) return;
+              lines = md ? ['```' + (b.lang === 'text' ? '' : b.lang), ...code.split('\n'), '```'] : code.split('\n').map((line) => '    ' + line);
+            } else if (b.type === 'box') {
+              lines = richToLines(richContent(b), md).map((line) => (line ? '> ' + line : '>'));
+            } else {
+              lines = richToLines(richContent(b), md, key === 'materials');
+            }
+            if (lines.some((line) => line.trim())) body.push(...lines, '');
+          });
+
+          // A section without any content is left out
+          if (body.length) {
+            addHeading(title, 2);
+            out.push(...body);
+          }
+        });
+        return out.join('\n').replace(/\n{3,}/g, '\n\n').trim() + '\n';
+      }
+
+      function exportAs(kind) {
+        if (kind === 'json') save();
+        else if (kind === 'md') download(toText(true), fileBase() + '.md', 'text/markdown');
+        else download(toText(false), fileBase() + '.txt', 'text/plain');
+      }
+
+      function openFile(f) {
+        if (!f) return;
+        f.text().then((t) => {
+          try {
+            const j = JSON.parse(t);
+            if (!j || typeof j.sections !== 'object') throw 0;
+            openTab(norm(j));
+          } catch {
+            alert('This does not look like a protocol JSON file.');
+          }
+        });
+      }
+
+      /* ---- editing ---- */
+      const bOf = (t) => {
+        const b = t.closest('.blk');
+        return D.sections[b.dataset.s][b.dataset.i];
+      };
+      const cellContent = (b, r, c) => b.cellHtml && b.cellHtml[r] && b.cellHtml[r][c];
+      const refColors = ['#d97706', '#7c3aed', '#0891b2', '#16a34a', '#dc2626', '#2563eb'];
+      const cellCoords = (ref) => {
+        const match = ref.match(/^\$?([A-Z]+)\$?(\d+)$/i);
+        if (!match) return null;
+        return { row: +match[2] - 1, col: match[1].toUpperCase().charCodeAt(0) - 65 };
+      };
+      // Take the color off every referenced cell of a table block
+      const clearReferences = (tb) => {
+        tb.querySelectorAll('td.ref').forEach((cell) => {
+          cell.classList.remove('ref');
+          cell.style.removeProperty('--ref');
+          cell.style.backgroundColor = '';
+        });
+      };
+
+      // Color every cell a formula uses (colored outline + light hue of the same color) and
+      // return the formula as HTML, with each reference written in the color of its cell
+      const colorReferences = (tb, source) => {
+        clearReferences(tb);
+        if (source[0] !== '=') return esc(source);
+
+        const colorOf = {};
+        const pattern = /(\$?[A-Z]+\$?\d+)(?::(\$?[A-Z]+\$?\d+))?/gi;
+        let html = '';
+        let last = 0;
+        let match;
+
+        while ((match = pattern.exec(source))) {
+          const key = match[0].toUpperCase();
+          colorOf[key] ??= refColors[Object.keys(colorOf).length % refColors.length];
+          const color = colorOf[key];
+          const start = cellCoords(match[1]);
+          const end = cellCoords(match[2] || match[1]);
+
+          for (let r = Math.min(start.row, end.row); r <= Math.max(start.row, end.row); r++) {
+            for (let c = Math.min(start.col, end.col); c <= Math.max(start.col, end.col); c++) {
+              const cell = tb.querySelector(`td[data-r="${r}"][data-c="${c}"]`);
+              if (!cell) continue;
+              cell.classList.add('ref');
+              cell.style.setProperty('--ref', color);
+              cell.style.backgroundColor = `${color}22`;
+            }
+          }
+
+          html += esc(source.slice(last, match.index));
+          html += `<span style="color:${color}">${esc(match[0])}</span>`;
+          last = pattern.lastIndex;
+        }
+        return html + esc(source.slice(last));
+      };
+
+      // Fill the formula bar of a table block
+      const showInFormulaBar = (tb, text, html) => {
+        const bar = tb.querySelector('.formula');
+        bar.disabled = false;
+        bar.value = text;
+        tb.querySelector('.formula-view').innerHTML = html;
+      };
+
+      /* ---- caret position as a plain-text offset (survives re-writing the HTML of an element) ---- */
+      const caretOffset = (el) => {
+        const selection = getSelection();
+        if (!selection.rangeCount || !el.contains(selection.anchorNode))
+          return el.textContent.length;
+        const range = document.createRange();
+        range.selectNodeContents(el);
+        range.setEnd(selection.anchorNode, selection.anchorOffset);
+        return range.toString().length;
+      };
+
+      const setCaretOffset = (el, offset) => {
+        const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (offset <= node.length) {
+            const range = document.createRange();
+            range.setStart(node, offset);
+            range.collapse(true);
+            const selection = getSelection();
+            selection.removeAllRanges();
+            selection.addRange(range);
+            return;
+          }
+          offset -= node.length;
+        }
+        caretEnd(el);
+      };
+
+      /* ---- rich text helpers ---- */
+      const BLOCK_TAGS = ['P', 'DIV', 'UL', 'OL', 'LI', 'H3', 'H4', 'H5'];
+      const isLooseNode = (node) => !(node.nodeType === 1 && BLOCK_TAGS.includes(node.tagName));
+
+      // Put text that sits directly inside an editor into a <p>, so every line is a real
+      // paragraph (this is what gives every Materials line its blue arrow, also the first one)
+      function wrapLooseNodes(rich) {
+        let paragraph = null;
+        [...rich.childNodes].forEach((node) => {
+          if (!isLooseNode(node)) {
+            paragraph = null;
+            return;
+          }
+          if (!paragraph) {
+            paragraph = document.createElement('p');
+            rich.insertBefore(paragraph, node);
+          }
+          paragraph.append(node);
+        });
+      }
+
+      // A text with nothing written in it shows a grey "Click to write…" on its first line
+      const markEmpty = (rich) => {
+        const nothing = !rich.textContent.trim() && !rich.querySelector('li');
+        rich.classList.toggle('is-empty', nothing);
+      };
+
+      // Typing "- " or "1. " at the start of a line turns that line into a list.
+      // Returns true when it did, so the space itself is not typed.
+      function autoList(rich) {
+        const selection = getSelection();
+        if (!selection.rangeCount || !selection.isCollapsed) return false;
+
+        // The line (block) the caret is in
+        let line = selection.anchorNode;
+        while (line !== rich && !(line.nodeType === 1 && BLOCK_TAGS.includes(line.tagName))) {
+          line = line.parentNode;
+        }
+        if (line.tagName === 'LI') return false;
+
+        // Everything typed in that line before the caret has to be just the marker
+        const typed = document.createRange();
+        typed.selectNodeContents(line);
+        typed.setEnd(selection.anchorNode, selection.anchorOffset);
+        const marker = typed.toString();
+        if (!/^(?:[-*]|\d+\.)$/.test(marker)) return false;
+
+        typed.deleteContents();
+        if (!line.textContent) line.innerHTML = '<br>';
+        selection.collapse(line, 0);
+        document.execCommand(/\d/.test(marker) ? 'insertOrderedList' : 'insertUnorderedList');
+        return true;
+      }
+
+      /* ---- function suggestions, shown right under the cell (or formula bar) being typed in ---- */
+      const menu = document.createElement('div');
+      menu.className = 'ac';
+      menu.hidden = true;
+      document.body.append(menu);
+
+      let suggestFor = null;
+      let suggestions = [];
+      let suggestIndex = 0;
+
+      const hideSuggestions = () => {
+        menu.hidden = true;
+        suggestFor = null;
+      };
+
+      // What the suggestion list tells about each function: kind (icon), how to write it, what it does
+      const FUNCTION_HELP = {
+        SUM: ['stats', 'range', 'Adds up all the numbers in the cells you give it.'],
+        AVERAGE: ['stats', 'range', 'The mean: the sum divided by how many numbers there are.'],
+        MIN: ['stats', 'range', 'The smallest number.'],
+        MAX: ['stats', 'range', 'The largest number.'],
+        COUNT: ['stats', 'range', 'How many of the cells contain a number.'],
+        MEDIAN: ['stats', 'range', 'The middle value when the numbers are sorted.'],
+        STDEV: ['stats', 'range', 'The sample standard deviation: how spread out the numbers are.'],
+        ROUND: ['number', 'number, decimals', 'Rounds a number to a number of decimal places (0 if left out).'],
+        SQRT: ['number', 'number', 'The square root of a number.'],
+        ABS: ['number', 'number', 'The absolute value: the number without its minus sign.'],
+        POW: ['number', 'number, power', 'A number raised to a power (the same as number^power).'],
+        EXP: ['number', 'number', 'e raised to a power (e^number).'],
+        LN: ['number', 'number', 'The natural logarithm (base e).'],
+        LOG: ['number', 'number, base', 'The logarithm of a number. Base 10 if the base is left out.'],
+        VAR: ['stats', 'range', 'The sample variance: the standard deviation squared.'],
+        SEM: ['stats', 'range', 'The standard error of the mean: standard deviation divided by √n.'],
+        SLOPE: ['stats', 'y_range, x_range', 'The slope of the straight line fitted through the points.'],
+        INTERCEPT: ['stats', 'y_range, x_range', 'Where the fitted straight line crosses the y axis.'],
+        CORREL: ['stats', 'range1, range2', 'The correlation (r) between two sets of numbers.'],
+        RSQ: ['stats', 'y_range, x_range', 'R² of the fitted straight line, e.g. for a standard curve.'],
+        TTEST: [
+          'stats',
+          'range1, range2, tails, type',
+          "Student's t-test p-value. tails: 1 or 2 (default 2). type: 1 paired, 2 equal variance, 3 unequal variance (default 3).",
+        ],
+        ANOVA: ['stats', 'range1, range2, …', 'One-way ANOVA p-value for two or more groups (one range per group).'],
+      };
+      const FUNCTION_ICONS = {
+        number: '<span class="fn-icon">#</span>',
+        stats: `<span class="fn-icon">${icon('<path d="M3.5 13V8M8 13V3.5M12.5 13V6.5" />')}</span>`,
+      };
+
+      const drawSuggestions = () => {
+        menu.innerHTML = suggestions
+          .map((name, i) => {
+            const [kind, args, text] = FUNCTION_HELP[name] || ['number', '', ''];
+            return `
+          <button type="button" class="fn${i === suggestIndex ? ' on' : ''}" data-name="${name}">
+            ${FUNCTION_ICONS[kind]}
+            <span class="fn-text">
+              <span class="fn-head"><b>${name}</b><code>(${args})</code></span>
+              <span class="fn-desc">${text}</span>
+            </span>
+          </button>`;
+          })
+          .join('');
+
+        // Keep the highlighted row visible when moving with the arrow keys
+        const on = menu.querySelector('.on');
+        if (on && on.offsetTop < menu.scrollTop) menu.scrollTop = on.offsetTop;
+        else if (on && on.offsetTop + on.offsetHeight > menu.scrollTop + menu.clientHeight) {
+          menu.scrollTop = on.offsetTop + on.offsetHeight - menu.clientHeight;
+        }
+      };
+
+      // el = the cell or formula bar being typed in, text = its content, caret = cursor position
+      function showSuggestions(el, text, caret) {
+        const word = (text.slice(0, caret).match(/[A-Z]+$/i) || [''])[0].toUpperCase();
+        suggestions = word ? Object.keys(F).filter((name) => name.startsWith(word)) : [];
+        if (text[0] !== '=' || !suggestions.length) return hideSuggestions();
+
+        suggestFor = el;
+        suggestIndex = 0;
+        drawSuggestions();
+        const box = el.getBoundingClientRect();
+        menu.style.left = Math.max(8, Math.min(box.left, innerWidth - 370)) + 'px';
+        menu.style.top = box.bottom + 2 + 'px';
+        menu.hidden = false;
+      }
+
+      // Replace the word being typed (e.g. "SU") with the chosen function and an opening bracket
+      function acceptSuggestion(name) {
+        const el = suggestFor;
+        const isInput = el.matches('input');
+        const text = isInput ? el.value : el.textContent;
+        const caret = isInput ? el.selectionStart : caretOffset(el);
+        const word = text.slice(0, caret).match(/[A-Z]+$/i)[0];
+        const before = text.slice(0, caret - word.length) + name + '(';
+
+        if (isInput) {
+          el.value = before + text.slice(caret);
+          el.setSelectionRange(before.length, before.length);
+        } else {
+          el.textContent = before + text.slice(caret);
+          setCaretOffset(el, before.length);
+        }
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      // Arrow keys pick a suggestion, Enter or Tab inserts it, Escape closes the list
+      function handleSuggestionKeys(e) {
+        if (menu.hidden || e.target !== suggestFor) return false;
+        if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+          const step = e.key === 'ArrowDown' ? 1 : -1;
+          suggestIndex = (suggestIndex + step + suggestions.length) % suggestions.length;
+          drawSuggestions();
+        } else if (e.key === 'Enter' || e.key === 'Tab') {
+          acceptSuggestion(suggestions[suggestIndex]);
+        } else if (e.key === 'Escape') {
+          hideSuggestions();
+        } else {
+          return false;
+        }
+        e.preventDefault();
+        return true;
+      }
+
+      // Clicking a suggestion inserts it (mousedown, so the cell keeps its focus)
+      menu.addEventListener('mousedown', (e) => {
+        const item = e.target.closest('button');
+        if (!item) return;
+        e.preventDefault();
+        acceptSuggestion(item.dataset.name);
+      });
+      addEventListener('scroll', (e) => e.target !== menu && hideSuggestions(), true);
+
+      // While typing in a cell: mirror it in the formula bar, color its references, suggest functions
+      function onCellTyping(cell) {
+        const tb = cell.closest('.tb');
+        const text = cell.textContent;
+        const html = colorReferences(tb, text);
+        showInFormulaBar(tb, text, html);
+        if (text[0] !== '=') return hideSuggestions();
+
+        // Color the references inside the cell itself too, keeping the caret where it is
+        const caret = caretOffset(cell);
+        cell.innerHTML = html;
+        setCaretOffset(cell, caret);
+        showSuggestions(cell, text, caret);
+      }
+      const refresh = (tb, b) =>
+        tb.querySelectorAll('td').forEach((td) => {
+          if (td === document.activeElement) return;
+          const r = +td.dataset.r;
+          const c = +td.dataset.c;
+          td.classList.toggle('is-num', isNumber(b.rows, r, c));
+          td.classList.toggle('err', isError(b.rows, r, c));
+          td.innerHTML = cellView(b, r, c);
+        });
+      const caretEnd = (el) => {
+        const r = document.createRange();
+        r.selectNodeContents(el);
+        r.collapse(false);
+        const s = getSelection();
+        s.removeAllRanges();
+        s.addRange(r);
+      };
+      const editCell = (cell, value = '', html = '') => {
+        cell.contentEditable = 'true';
+        cell.dataset.editing = 'true';
+        handle.hidden = true;
+        if (html) cell.innerHTML = html;
+        else cell.textContent = value;
+        cell.focus();
+        caretEnd(cell);
+        onCellTyping(cell);
+      };
+      /* ---- moving through a table with the keyboard, like in Excel ---- */
+      // What each key does to the selected cell: [rows, columns]
+      const KEY_STEPS = {
+        ArrowUp: [-1, 0],
+        ArrowDown: [1, 0],
+        ArrowLeft: [0, -1],
+        ArrowRight: [0, 1],
+        Enter: [1, 0],
+        Tab: [0, 1],
+      };
+
+      // Select a neighbouring cell. The page only scrolls to keep that cell in view.
+      // extend = true (Shift + arrow) makes the selection bigger instead of moving it
+      function moveInTable(cell, dRow, dCol, extend) {
+        const tb = cell.closest('.tb');
+        const b = bOf(cell);
+        const grow = extend && cellRange;
+        const from = grow ? { r: cellRange.r2, c: cellRange.c2 } : cellPos(cell);
+        const row = Math.max(0, Math.min(b.rows.length - 1, from.r + dRow));
+        const col = Math.max(0, Math.min(b.rows[0].length - 1, from.c + dCol));
+        const target = cellAt(tb, row, col);
+
+        if (grow) {
+          setRange(tb, cellRange.r1, cellRange.c1, row, col);
+        } else {
+          if (target === cell) cell.blur(); // at the edge: save what was typed, then select it again
+          target.focus({ preventScroll: true });
+        }
+        target.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      }
+
+      /* ---- cell formatting, text styles, symbols, inserting blocks ---- */
+      // The element the caret is in (matching selector), as long as it is inside `root`
+      const caretInside = (root, selector) => {
+        const node = getSelection().anchorNode;
+        const element = node && (node.nodeType === 1 ? node : node.parentElement);
+        return element && root.contains(element) ? element.closest(selector) : null;
+      };
+
+      // Whole-cell formatting is saved per cell, e.g. b.cellStyle['1,3'] = { bold: true, decimals: 2 }
+      const CELL_FLAGS = {
+        bold: 'bold',
+        italic: 'italic',
+        underline: 'underline',
+        strikeThrough: 'strike',
+      };
+      const FLAG_CLASS = { bold: 'f-b', italic: 'f-i', underline: 'f-u', strike: 'f-s' };
+      const styleKey = (r, c) => `${r},${c}`;
+      const cellStyleOf = (b, r, c) => (b.cellStyle && b.cellStyle[styleKey(r, c)]) || {};
+
+      // Change some properties of a cell's style (false, '' or undefined removes a property)
+      const setCellStyle = (b, r, c, props) => {
+        const style = { ...cellStyleOf(b, r, c), ...props };
+        Object.keys(style).forEach((key) => {
+          if (style[key] === false || style[key] === '' || style[key] === undefined) delete style[key];
+        });
+        b.cellStyle = b.cellStyle || {};
+        if (Object.keys(style).length) b.cellStyle[styleKey(r, c)] = style;
+        else delete b.cellStyle[styleKey(r, c)];
+      };
+
+      // Forget the styles of cells that do not exist any more (after removing a row or column)
+      const dropStyles = (b, gone) => {
+        Object.keys(b.cellStyle || {}).forEach((key) => {
+          const [r, c] = key.split(',').map(Number);
+          if (gone(r, c)) delete b.cellStyle[key];
+        });
+      };
+
+      // Show the formatting of a cell on the page
+      const paintStyle = (td, b) => {
+        const style = cellStyleOf(b, +td.dataset.r, +td.dataset.c);
+        Object.entries(FLAG_CLASS).forEach(([flag, cls]) => td.classList.toggle(cls, !!style[flag]));
+        td.style.color = style.color || '';
+      };
+
+      // What a cell shows: its value, with the chosen number of decimals if it has one
+      const showCell = (b, r, c) => {
+        const decimals = cellStyleOf(b, r, c).decimals;
+        const value = calc(b.rows, r, c);
+        const n = typeof value === 'number' ? value : num(value);
+        return decimals !== undefined && !isNaN(n) ? n.toFixed(decimals) : show(b.rows, r, c);
+      };
+      const cellView = (b, r, c) => cellContent(b, r, c) || esc(showCell(b, r, c));
+
+      const updateToolbarState = () => {
+        const active = document.activeElement;
+        const editable = active.matches('.rich, td[contenteditable="true"]');
+        const cell = active.matches('td[data-r]:not([contenteditable="true"])') ? active : null;
+        const style = cell ? cellStyleOf(bOf(cell), +cell.dataset.r, +cell.dataset.c) : {};
+
+        // B / I / U / S: lit for the text at the caret, or for a selected cell as a whole
+        document.querySelectorAll('#global-toolbar [data-cmd]').forEach((button) => {
+          const cmd = button.dataset.cmd;
+          const on = cell ? style[CELL_FLAGS[cmd]] : editable && document.queryCommandState(cmd);
+          button.classList.toggle('active', !!on);
+        });
+
+        // H1 / H2: lit when the caret is in a title or heading
+        document.querySelectorAll('#global-toolbar [data-block]').forEach((button) => {
+          const inside = active.matches('.rich') && caretInside(active, button.dataset.block);
+          button.classList.toggle('active', !!inside);
+        });
+      };
+
+      // Bold / italic / underline / strike on whole cells (the selected cells, not being typed in)
+      function formatCells(flag) {
+        const active = document.activeElement;
+        const b = bOf(active);
+        const cells = [...active.closest('.tb').querySelectorAll('td.rng')];
+        const on = !cells.every((td) => cellStyleOf(b, +td.dataset.r, +td.dataset.c)[flag]);
+        cells.forEach((td) => {
+          setCellStyle(b, +td.dataset.r, +td.dataset.c, { [flag]: on });
+          paintStyle(td, b);
+        });
+        touch();
+      }
+
+      // One more / one less decimal place in the selected cells (the value itself is not changed)
+      function changeDecimals(tb, step) {
+        const anchor = tb.querySelector('td.anchor');
+        if (!anchor) return;
+        const b = bOf(tb);
+        const shown = String(showCell(b, +anchor.dataset.r, +anchor.dataset.c));
+        const current =
+          cellStyleOf(b, +anchor.dataset.r, +anchor.dataset.c).decimals ??
+          (shown.split('.')[1] || '').length;
+        const decimals = Math.max(0, Math.min(10, current + step));
+
+        tb.querySelectorAll('td.rng').forEach((td) => {
+          setCellStyle(b, +td.dataset.r, +td.dataset.c, { decimals });
+        });
+        refresh(tb, b);
+        // refresh() leaves the active cell alone, so update that one here
+        if (!anchor.isContentEditable) anchor.innerHTML = cellView(b, +anchor.dataset.r, +anchor.dataset.c);
+        touch();
+      }
+
+      // Turn the line the caret is in into a Title (h3) or Heading (h4), or back into normal text
+      function toggleBlock(tag) {
+        const active = document.activeElement;
+        if (!active.matches('.rich')) return;
+        const already = caretInside(active, tag);
+        document.execCommand('formatBlock', false, already ? 'p' : tag);
+        active.dispatchEvent(new Event('input', { bubbles: true }));
+        updateToolbarState();
+      }
+
+      // Type a symbol (β, °, ± ...) where the caret is
+      function insertSymbol(symbol) {
+        const active = document.activeElement;
+        if (active.matches('td[data-r]:not([contenteditable="true"])')) {
+          // A selected cell starts editing, like when typing a letter
+          editCell(active, symbol);
+          active.dispatchEvent(new Event('input', { bubbles: true }));
+          return;
+        }
+        document.execCommand('insertText', false, symbol);
+      }
+
+      // A new step right below the given step, with the caret in its title
+      function addStepAfter(blk) {
+        const { s, i } = blk.dataset;
+        D.sections[s].splice(+i + 1, 0, { type: 'step', md: '', done: false });
+        render();
+        touch();
+        $(`#${s} .blk[data-i="${+i + 1}"] .step-title`).focus();
+      }
+
+      /* ---- nested lists, links, step navigation, date stamp, code blocks ---- */
+      // Browser tab: "Protocol title · OpenProtocolKit"
+      function tabTitle() {
+        document.title = (D.title.trim() || 'Untitled protocol') + ' · OpenProtocolKit';
+      }
+
+      /* ---- code blocks: language choice and colors, like in a code editor ---- */
+      const CODE_LANGS = [
+        ['python', 'Python'],
+        ['cpp', 'C++'],
+        ['r', 'R'],
+        ['javascript', 'JavaScript'],
+        ['text', 'Plain text'],
+      ];
+      const codeLangOf = (lang) => (CODE_LANGS.some(([id]) => id === lang) ? lang : 'python');
+
+      // The words that get the keyword color, per language
+      const CODE_WORDS = {
+        python: 'and as assert break class continue def del elif else except False finally for from global if import in is lambda None not or pass raise return True try while with yield',
+        cpp: 'auto bool break case catch char class const continue default delete do double else enum false float for if include int long namespace new nullptr private public return short static struct switch template this throw true try typedef unsigned using virtual void while',
+        r: 'break else FALSE for function if in library NA NULL next repeat return TRUE while',
+        javascript: 'async await break case catch class const continue default delete else export false finally for function if import in let new null of return switch this throw true try typeof undefined var while yield',
+      };
+
+      // How a comment looks in each language
+      const CODE_COMMENT = {
+        python: String.raw`#.*`,
+        r: String.raw`#.*`,
+        cpp: String.raw`//.*|/\*[\s\S]*?\*/`,
+        javascript: String.raw`//.*|/\*[\s\S]*?\*/`,
+      };
+
+      // The code as HTML, with comments, strings, numbers, keywords, function names and
+      // variables (a name that gets a value: x = 5, x <- 5) in colored <span>s
+      function highlight(code, lang) {
+        if (!CODE_WORDS[lang]) return esc(code);
+
+        const words = CODE_WORDS[lang].split(' ').join('|');
+        const pattern = new RegExp(
+          [
+            String.raw`(?<comment>${CODE_COMMENT[lang]})`,
+            String.raw`(?<string>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')`,
+            String.raw`(?<number>\b\d+\.?\d*(?:e[+-]?\d+)?\b)`,
+            String.raw`(?<keyword>\b(?:${words})\b)`,
+            String.raw`(?<call>\b[A-Za-z_]\w*(?=\())`,
+            String.raw`(?<variable>\b[A-Za-z_]\w*(?=\s*(?:<-|=(?!=))))`,
+          ].join('|'),
+          'g',
+        );
+
+        let html = '';
+        let last = 0;
+        for (const match of code.matchAll(pattern)) {
+          const kind = Object.keys(match.groups).find((name) => match.groups[name] !== undefined);
+          html += esc(code.slice(last, match.index));
+          html += `<span class="tok-${kind}">${esc(match[0])}</span>`;
+          last = match.index + match[0].length;
+        }
+        return html + esc(code.slice(last));
+      }
+
+      // Redraw the colored copy that sits behind a code block's textarea, and fit the height
+      function paintCode(box) {
+        const colored = box.parentElement.querySelector('code');
+        colored.innerHTML = highlight(box.value, bOf(box).lang) + '\n';
+        fitCode(box);
+      }
+
+      // One level of indent: what the code already uses (2 or more spaces), else 4 for Python, 2 for the rest
+      function indentUnit(code, lang) {
+        const widths = code
+          .split('\n')
+          .map((line) => line.match(/^ */)[0].length)
+          .filter((width) => width >= 2);
+        return ' '.repeat(widths.length ? Math.min(...widths) : lang === 'python' ? 4 : 2);
+      }
+
+      // Type text into a textarea in a way that Cmd+Z can still undo
+      function typeInto(box, text) {
+        if (document.execCommand('insertText', false, text)) return;
+        box.setRangeText(text, box.selectionStart, box.selectionEnd, 'end');
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      // Delete text from a textarea in a way that Cmd+Z can still undo
+      function deleteText(box, from, to) {
+        box.setSelectionRange(from, to);
+        if (document.execCommand('delete')) return;
+        box.setRangeText('', from, to, 'end');
+        box.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      // Tab, Backspace, Enter and closing brackets in a code block, like in an IDE. Returns true when handled.
+      // Pasted code never comes through here, so it keeps its own formatting
+      function handleCodeKey(e, box) {
+        const lang = bOf(box).lang;
+        if (lang === 'text' || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return false;
+
+        const unit = indentUnit(box.value, lang);
+        const start = box.selectionStart;
+        const lineStart = box.value.lastIndexOf('\n', start - 1) + 1;
+        const before = box.value.slice(lineStart, start); // this line, up to the caret
+
+        if (e.key === 'Tab' && !e.shiftKey) {
+          typeInto(box, unit);
+          return true;
+        }
+
+        // Backspace in the indent at the start of a line removes one whole level, not one space.
+        // (An indent that is not a full level yet, like 2 of 4 spaces, goes back to the level before it)
+        if (e.key === 'Backspace' && start === box.selectionEnd && /^ +$/.test(before)) {
+          const spaces = before.length % unit.length || unit.length;
+          deleteText(box, start - spaces, start);
+          return true;
+        }
+
+        if (e.key === 'Enter') {
+          // The new line starts with the same indent. A line that opens a block gets one level more:
+          // if x:   for i in y:   if (x) {   foo(
+          const comment = lang === 'python' || lang === 'r' ? /\s*#.*$/ : /\s*\/\/.*$/;
+          const code = before.replace(comment, '').trimEnd();
+          const opensBlock = /[{(\[]$/.test(code) || (lang === 'python' && code.endsWith(':'));
+          typeInto(box, '\n' + before.match(/^\s*/)[0] + (opensBlock ? unit : ''));
+          return true;
+        }
+
+        // A closing bracket on an empty, indented line first steps back one level
+        if (['}', ')', ']'].includes(e.key) && before.trim() === '' && before.endsWith(unit)) {
+          box.setSelectionRange(start - unit.length, start);
+          typeInto(box, e.key);
+          return true;
+        }
+        return false;
+      }
+
+      // A long line scrolls sideways: keep the colored copy in step with the textarea
+      document.addEventListener(
+        'scroll',
+        (e) => {
+          if (!e.target.matches?.('textarea.code-input')) return;
+          e.target.parentElement.querySelector('.code-view').scrollLeft = e.target.scrollLeft;
+        },
+        true,
+      );
+
+      // A code block grows with its text
+      const fitCode = (box) => {
+        box.style.height = 'auto';
+        box.style.height = box.scrollHeight + 2 + 'px';
+      };
+
+      // Tab / Shift+Tab in a list: one level deeper (a. b. c. or - ) or one level back out
+      function indentListItem(li, deeper) {
+        const caret = caretOffset(li);
+        const list = li.parentElement;
+        const isList = (node) => !!node && node.nodeType === 1 && /^[UO]L$/.test(node.tagName);
+
+        if (deeper) {
+          const before = li.previousElementSibling;
+          if (!before) return; // the first item has nothing to go under
+          let nested = isList(before.lastElementChild) ? before.lastElementChild : null;
+          if (!nested) {
+            nested = document.createElement(list.tagName);
+            before.append(nested);
+          }
+          nested.append(li);
+        } else {
+          const parentItem = list.parentElement;
+          if (!parentItem || parentItem.tagName !== 'LI') return; // already on the top level
+          // The items below this one move along with it, as its own sub-items
+          const items = [...list.children];
+          const below = items.slice(items.indexOf(li) + 1);
+          if (below.length) {
+            let nested = isList(li.lastElementChild) ? li.lastElementChild : null;
+            if (!nested) {
+              nested = document.createElement(list.tagName);
+              li.append(nested);
+            }
+            below.forEach((item) => nested.append(item));
+          }
+          parentItem.after(li);
+          if (!list.children.length) list.remove();
+        }
+        setCaretOffset(li, caret);
+      }
+
+      /* ---- the "Add link" dialog: name and address in one box, like in Benchling ---- */
+      const linkModal = $('#link-modal');
+      const linkText = $('#link-text');
+      const linkUrl = $('#link-url');
+      const linkSave = linkModal.querySelector('.modal-save');
+      const linkRemove = linkModal.querySelector('.modal-remove');
+      let linkAction = null; // what to do with the link: { editing, text, url, save, remove, close }
+
+      // Only web and e-mail addresses ("example.com" becomes "https://example.com"). '' = not valid
+      function cleanUrl(url) {
+        url = url.trim();
+        if (url && !/^[a-z][a-z0-9+.-]*:/i.test(url)) url = 'https://' + url;
+        return /^(https?|mailto):/i.test(url) ? url : '';
+      }
+
+      // Save only works once there is an address
+      const updateLinkSave = () => {
+        linkSave.disabled = !cleanUrl(linkUrl.value);
+      };
+
+      function openLinkDialog(action) {
+        linkAction = action;
+        linkText.value = action.text;
+        linkUrl.value = action.url;
+        linkRemove.hidden = !action.editing;
+        $('#link-heading').textContent = action.editing ? 'Edit link' : 'Add link';
+        updateLinkSave();
+        linkModal.hidden = false;
+        (action.text ? linkUrl : linkText).focus();
+      }
+
+      function closeLinkDialog() {
+        const action = linkAction;
+        linkAction = null;
+        linkModal.hidden = true;
+        action.close();
+      }
+
+      function saveLink() {
+        const url = cleanUrl(linkUrl.value);
+        if (!url) return;
+        const action = linkAction;
+        linkAction = null;
+        linkModal.hidden = true;
+        action.save(linkText.value.trim() || url, url);
+      }
+
+      linkUrl.addEventListener('input', updateLinkSave);
+      linkModal.addEventListener('click', (e) => {
+        if (e.target === linkModal || e.target.closest('[data-close]')) closeLinkDialog();
+        else if (e.target === linkSave) saveLink();
+        else if (e.target === linkRemove) {
+          const action = linkAction;
+          linkAction = null;
+          linkModal.hidden = true;
+          action.remove();
+        }
+      });
+      linkModal.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') closeLinkDialog();
+        else if (e.key === 'Enter' && !e.isComposing) saveLink(); // does nothing without an address
+        else return;
+        e.preventDefault(); // the key must not also act on the text the focus goes back to
+      });
+
+      // A link is one object: the caret jumps over it and Backspace removes all of it.
+      // New links get this when they are made. This makes sure that links which were saved
+      // earlier (or come from a protocol that is opened) behave the same way
+      const lockLinks = () =>
+        document
+          .querySelectorAll('.rich a:not([contenteditable]), td a:not([contenteditable])')
+          .forEach((link) => link.setAttribute('contenteditable', 'false'));
+      new MutationObserver(lockLinks).observe($('#doc'), { childList: true, subtree: true });
+
+      // The caret can not sit inside a link any more, so a link counts as chosen
+      // when exactly its words are selected (for example with Shift + arrow key)
+      function selectedLink(root) {
+        const range = getSelection().getRangeAt(0);
+        if (range.collapsed) return null;
+        const links = [...root.querySelectorAll('a')];
+        return links.find((a) => range.intersectsNode(a) && range.toString() === a.textContent) || null;
+      }
+
+      // Ctrl+K or the link button: link the selected text, or edit the link that is selected
+      function insertLink() {
+        const active = document.activeElement;
+        if (!active.matches('.rich, td[contenteditable="true"]')) return;
+        const selection = getSelection();
+        if (!selection.rangeCount) return;
+        const saved = selection.getRangeAt(0).cloneRange();
+        const current = selectedLink(active);
+
+        // The dialog took the focus: go back to the text and the place the caret was
+        const restore = () => {
+          active.focus();
+          if (active.matches('td')) active.dataset.editing = 'true';
+          selection.removeAllRanges();
+          selection.addRange(saved);
+        };
+        const changed = () => active.dispatchEvent(new Event('input', { bubbles: true }));
+
+        openLinkDialog({
+          editing: !!current,
+          text: current ? current.textContent : saved.toString(),
+          url: current ? current.getAttribute('href') : '',
+          close: restore,
+          save(text, url) {
+            restore();
+            if (current) {
+              current.setAttribute('href', url);
+              current.textContent = text;
+            } else {
+              // A link at the very end of the text gets a space behind it, so the caret has a place to go
+              const rest = document.createRange();
+              rest.selectNodeContents(active);
+              rest.setStart(saved.endContainer, saved.endOffset);
+              const space = rest.toString() === '' ? '&nbsp;' : '';
+
+              // Replaces the selected text (if any) with a link that shows the chosen name.
+              // contenteditable="false" is what makes the link one object
+              document.execCommand(
+                'insertHTML',
+                false,
+                `<a href="${esc(url)}" contenteditable="false">${esc(text)}</a>${space}`,
+              );
+            }
+            changed();
+          },
+          remove() {
+            restore();
+            current.replaceWith(current.textContent); // keeps the words, drops the link
+            changed();
+          },
+        });
+      }
+
+      // True when the caret is on the first (dir = -1) or last (dir = 1) line of an editor
+      function atEdge(el, dir) {
+        const selection = getSelection();
+        if (!selection.rangeCount || !selection.isCollapsed || !el.contains(selection.anchorNode)) {
+          return false;
+        }
+        const range = selection.getRangeAt(0);
+        const node = range.startContainer;
+        const caretBox =
+          (range.getClientRects && range.getClientRects()[0]) ||
+          (node.nodeType === 1 ? node : node.parentElement).getBoundingClientRect();
+        const box = el.getBoundingClientRect();
+        const line = parseFloat(getComputedStyle(el).lineHeight) || 24;
+        return dir < 0 ? caretBox.top - box.top < line * 0.8 : box.bottom - caretBox.bottom < line * 0.8;
+      }
+
+      // Arrow keys go through all step titles and step texts, one after the other (tables are skipped)
+      function moveBetweenSteps(from, dir) {
+        const stops = [...document.querySelectorAll('.blk.step')].flatMap((blk) => [
+          blk.querySelector('.step-title'),
+          blk.querySelector('.rich'),
+        ]);
+        const next = stops[stops.indexOf(from) + dir];
+        if (!next) return false;
+        next.focus();
+        const range = document.createRange();
+        range.selectNodeContents(next);
+        range.collapse(dir > 0); // moving down: start of the next field, moving up: its end
+        getSelection().removeAllRanges();
+        getSelection().addRange(range);
+        return true;
+      }
+
+      // Notes page: the current date and time as a small chip that cannot be edited, at the caret
+      function insertTimestamp() {
+        let rich = document.activeElement;
+        if (!rich.matches('#notes .rich')) {
+          // Nothing is being edited on the notes page: continue at the end of its last text
+          const all = document.querySelectorAll('#notes .rich');
+          rich = all[all.length - 1];
+          if (!rich) return;
+          rich.focus();
+          caretEnd(rich);
+        }
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const date = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
+        const time = `${pad(now.getHours())}:${pad(now.getMinutes())}`;
+        document.execCommand(
+          'insertHTML',
+          false,
+          `<span class="stamp" contenteditable="false">${date} ${time}</span>&nbsp;`,
+        );
+        rich.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      // A new empty table: columns A-E and 4 rows
+      const newTable = () => {
+        const grid = () => Array.from({ length: 4 }, () => Array(5).fill(''));
+        return {
+          type: 'table',
+          name: '',
+          rows: grid(),
+          cellHtml: grid(),
+          cellAlign: grid(),
+          cellStyle: {},
+          colWidths: [],
+        };
+      };
+
+      // Insert a block at the caret: below the block the caret is in (a text block is split at the
+      // caret), or at the end of the page you are on when nothing is being edited.
+      // `only` limits the block to one section (steps only live in the procedure).
+      function insertBlock(make, only) {
+        const active = document.activeElement;
+        let blk = active.closest('.blk');
+        if (only && blk && blk.dataset.s !== only) blk = null;
+
+        let s = only || ($('#doc').dataset.page === 'notes' ? 'notes' : 'procedure');
+        let at = D.sections[s].length;
+        if (blk) {
+          s = blk.dataset.s;
+          at = +blk.dataset.i + 1;
+        }
+        const arr = D.sections[s];
+        const block = make(arr);
+        let rest = null;
+
+        // Caret inside a text block: the text after the caret goes below the new block
+        const selection = getSelection();
+        if (
+          blk &&
+          active.matches('.rich') &&
+          blk.classList.contains('text') &&
+          active.contains(selection.anchorNode)
+        ) {
+          const tail = document.createRange();
+          tail.setStart(selection.anchorNode, selection.anchorOffset);
+          tail.setEnd(active, active.childNodes.length);
+          const holder = document.createElement('div');
+          holder.append(tail.extractContents());
+          arr[+blk.dataset.i].html = active.innerHTML;
+          if (holder.textContent.trim() || holder.querySelector('li')) {
+            rest = { type: 'text', md: '', html: holder.innerHTML };
+          }
+        }
+
+        arr.splice(at, 0, block);
+        if (rest) arr.splice(at + 1, 0, rest);
+        render();
+        touch();
+        const focusOn = { step: '.step-title', code: 'textarea', text: '.rich', table: 'td' }[block.type];
+        const target = $(`#${s} .blk[data-i="${at}"] ${focusOn}`);
+        if (target) target.focus();
+      }
+
+      // Copy a table (kept in the browser, so it can also be pasted into another document)
+      const TABLE_CLIP = 'protocol-notebook-table';
+      const hasTableClip = () => {
+        try {
+          return !!localStorage.getItem(TABLE_CLIP);
+        } catch {
+          return false;
+        }
+      };
+
+      function copyTable(b, button) {
+        try {
+          localStorage.setItem(TABLE_CLIP, JSON.stringify(b));
+        } catch {}
+        $('[data-act="paste-table"]').disabled = !hasTableClip();
+        button.classList.add('copied');
+        setTimeout(() => button.classList.remove('copied'), 1200);
+      }
+
+      function pasteTable() {
+        let saved = null;
+        try {
+          saved = JSON.parse(localStorage.getItem(TABLE_CLIP));
+        } catch {}
+        if (!saved) return;
+        const copy = norm({ sections: { notes: [saved] } }).sections.notes[0];
+        insertBlock(() => copy);
+      }
+
+      /* ---- selecting cells with the mouse: ranges, pointing at cells in a formula, fill handle ---- */
+      let cellRange = null; // selected cells: { tb, r1, c1 (where it started), r2, c2 (where the mouse is now) }
+      let drag = null; // what the mouse is doing right now: { mode: 'select' | 'point' | 'fill', tb, ... }
+      let keepEditing = false; // true right after pointing at a cell, so the click does not leave the formula
+
+      // The little blue square in the lower right corner of the selection
+      const handle = document.createElement('div');
+      handle.className = 'fill-handle';
+      handle.hidden = true;
+      document.body.append(handle);
+
+      const cellAt = (tb, r, c) => tb.querySelector(`td[data-r="${r}"][data-c="${c}"]`);
+      const cellPos = (td) => ({ r: +td.dataset.r, c: +td.dataset.c });
+      const refName = (r, c) => String.fromCharCode(65 + c) + (r + 1);
+      const bounds = (area) => ({
+        top: Math.min(area.r1, area.r2),
+        bottom: Math.max(area.r1, area.r2),
+        left: Math.min(area.c1, area.c2),
+        right: Math.max(area.c1, area.c2),
+      });
+
+      function clearRange() {
+        if (cellRange) {
+          cellRange.tb.querySelectorAll('td.rng').forEach((td) => {
+            td.classList.remove('rng', 'anchor', 'rng-t', 'rng-b', 'rng-l', 'rng-r');
+          });
+        }
+        cellRange = null;
+        handle.hidden = true;
+      }
+
+      // Select the cells from (r1, c1) to (r2, c2) of a table block
+      function setRange(tb, r1, c1, r2, c2) {
+        clearRange();
+        cellRange = { tb, r1, c1, r2, c2 };
+        const { top, bottom, left, right } = bounds(cellRange);
+        for (let r = top; r <= bottom; r++) {
+          for (let c = left; c <= right; c++) {
+            const td = cellAt(tb, r, c);
+            if (!td) continue;
+            td.classList.add('rng');
+            td.classList.toggle('anchor', r === r1 && c === c1);
+            td.classList.toggle('rng-t', r === top);
+            td.classList.toggle('rng-b', r === bottom);
+            td.classList.toggle('rng-l', c === left);
+            td.classList.toggle('rng-r', c === right);
+          }
+        }
+        if (drag && drag.mode === 'select') handle.hidden = true;
+        else positionHandle();
+      }
+
+      // Put the fill handle on the lower right corner of the selection
+      function positionHandle() {
+        const last = cellRange && bounds(cellRange);
+        const td = last && cellAt(cellRange.tb, last.bottom, last.right);
+        const typing = document.activeElement.matches('td[contenteditable="true"]');
+        if (!td || typing) {
+          handle.hidden = true;
+          return;
+        }
+        const scroller = cellRange.tb.querySelector('.sc');
+        const cell = td.getBoundingClientRect();
+        const area = scroller.getBoundingClientRect();
+        scroller.append(handle);
+        handle.style.left = cell.right - area.left + scroller.scrollLeft - 5 + 'px';
+        handle.style.top = cell.bottom - area.top + scroller.scrollTop - 5 + 'px';
+        handle.hidden = false;
+      }
+
+      // While typing a formula, clicking or dragging over cells writes their reference (A1 or A1:A9)
+      function pointAt(cell) {
+        const { el, from, before, after } = drag;
+        const to = cellPos(cell);
+        const first = { r: Math.min(from.r, to.r), c: Math.min(from.c, to.c) };
+        const last = { r: Math.max(from.r, to.r), c: Math.max(from.c, to.c) };
+        let text = refName(first.r, first.c);
+        if (first.r !== last.r || first.c !== last.c) text += ':' + refName(last.r, last.c);
+
+        el.textContent = before + text + after;
+        setCaretOffset(el, before.length + text.length);
+        el.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+
+      // Move every cell reference of a formula by dr rows and dc columns (=A2*B2 one row down: =A3*B3).
+      // A $ in front of a column letter or row number keeps that part where it is, like in Excel
+      function shiftFormula(raw, dr, dc) {
+        let broken = false;
+        const reference = /(?<![A-Za-z0-9_$])(\$?)([A-Za-z])(\$?)(\d+)\b/g;
+        const moved = raw.replace(reference, (_, colFixed, col, rowFixed, row) => {
+          const c = col.toUpperCase().charCodeAt(0) - 65 + (colFixed ? 0 : dc);
+          const r = +row + (rowFixed ? 0 : dr);
+          if (c < 0 || c > 25 || r < 1) broken = true;
+          return colFixed + String.fromCharCode(65 + c) + rowFixed + r;
+        });
+        return broken ? '#REF!' : moved;
+      }
+
+      // The cells the fill handle covers when it is dragged to cell (r, c): below, above, right or left
+      function fillTarget(r, c) {
+        const { top, bottom, left, right } = bounds(cellRange);
+        const vertical = r > bottom ? r - bottom : r < top ? r - top : 0;
+        const horizontal = c > right ? c - right : c < left ? c - left : 0;
+        if (!vertical && !horizontal) return null;
+        if (Math.abs(vertical) >= Math.abs(horizontal)) {
+          return vertical > 0
+            ? { top: bottom + 1, bottom: r, left, right }
+            : { top: r, bottom: top - 1, left, right };
+        }
+        return horizontal > 0
+          ? { top, bottom, left: right + 1, right: c }
+          : { top, bottom, left: c, right: left - 1 };
+      }
+
+      function previewFill(r, c) {
+        const tb = cellRange.tb;
+        tb.querySelectorAll('td.fill-target').forEach((td) => td.classList.remove('fill-target'));
+        drag.target = fillTarget(r, c);
+        if (!drag.target) return;
+        for (let i = drag.target.top; i <= drag.target.bottom; i++) {
+          for (let j = drag.target.left; j <= drag.target.right; j++) {
+            const td = cellAt(tb, i, j);
+            if (td) td.classList.add('fill-target');
+          }
+        }
+      }
+
+      // Copy the selected cells into the dragged-over cells; formulas move along with them
+      function finishFill() {
+        const { tb, target } = drag;
+        tb.querySelectorAll('td.fill-target').forEach((td) => td.classList.remove('fill-target'));
+        if (!target) return;
+
+        const b = bOf(tb);
+        const source = bounds(cellRange);
+        const height = source.bottom - source.top + 1;
+        const width = source.right - source.left + 1;
+        const wrap = (n, size) => ((n % size) + size) % size;
+
+        for (let r = target.top; r <= target.bottom; r++) {
+          for (let c = target.left; c <= target.right; c++) {
+            // The selection repeats itself when the target is bigger than it
+            const fromR = source.top + wrap(r - source.top, height);
+            const fromC = source.left + wrap(c - source.left, width);
+            const raw = String(b.rows[fromR][fromC] ?? '');
+            const isFormula = raw[0] === '=';
+            b.rows[r][c] = isFormula ? shiftFormula(raw, r - fromR, c - fromC) : raw;
+            b.cellHtml[r][c] = isFormula ? '' : (b.cellHtml[fromR][fromC] ?? '');
+            b.cellAlign[r][c] = b.cellAlign[fromR][fromC] ?? '';
+            const fromStyle = cellStyleOf(b, fromR, fromC);
+            setCellStyle(b, r, c, { bold: false, italic: false, underline: false, strike: false, color: '', decimals: undefined, ...fromStyle });
+          }
+        }
+
+        // Draw again, then select the original cells together with the filled ones
+        const { s, i } = tb.closest('.blk').dataset;
+        render();
+        touch();
+        const newTb = $(`#${s} .blk[data-i="${i}"] .tb`);
+        const top = Math.min(source.top, target.top);
+        const left = Math.min(source.left, target.left);
+        const bottom = Math.max(source.bottom, target.bottom);
+        const right = Math.max(source.right, target.right);
+        cellAt(newTb, top, left).focus();
+        setRange(newTb, top, left, bottom, right);
+      }
+
+      // The table as CSV text (values as shown, formulas calculated)
+      const toCsv = (b) => {
+        const quote = (v) => (/[",;\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v);
+        return b.rows
+          .map((row, r) => row.map((_, c) => quote(String(showCell(b, r, c)))).join(','))
+          .join('\n');
+      };
+
+      function downloadCsv(b) {
+        const link = document.createElement('a');
+        link.href = URL.createObjectURL(new Blob(['\ufeff' + toCsv(b)], { type: 'text/csv' }));
+        link.download = (b.name.trim().replace(/[\\/:*?"<>|]+/g, '').replace(/\s+/g, '_') || 'table') + '.csv';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+      }
+
+      // Color the selected text, or the whole selected cells when no cell is being typed in
+      function applyTextColor(color) {
+        const active = document.activeElement;
+        $('.color-bar').style.background = color;
+
+        if (active.matches('td[data-r]:not([contenteditable="true"])')) {
+          const b = bOf(active);
+          active.closest('.tb').querySelectorAll('td.rng').forEach((td) => {
+            setCellStyle(b, +td.dataset.r, +td.dataset.c, { color: color === DEFAULT_COLOR ? '' : color });
+            paintStyle(td, b);
+          });
+          touch();
+          return;
+        }
+
+        document.execCommand('styleWithCSS', false, true);
+        document.execCommand('foreColor', false, color);
+        document.execCommand('styleWithCSS', false, false);
+        if (active.matches('[contenteditable="true"]')) {
+          active.dispatchEvent(new Event('input', { bubbles: true }));
+        }
+      }
+
+      document.addEventListener('mousedown', (e) => {
+        // Toolbar buttons must not take the focus (and the selection) away from the text
+        if (e.target.closest('.tb2')) {
+          e.preventDefault();
+          return;
+        }
+
+        // Dragging the fill handle
+        if (e.target === handle) {
+          e.preventDefault();
+          drag = { mode: 'fill', tb: cellRange.tb, target: null };
+          return;
+        }
+
+        // Dragging the edge of a column letter changes the width of that column
+        const grip = e.target.closest('.grip');
+        if (grip) {
+          e.preventDefault();
+          const tb = grip.closest('.tb');
+          const colEl = tb.querySelectorAll('col')[+grip.dataset.col + 1];
+          drag = { mode: 'resize', tb, colEl, startX: e.clientX, startWidth: parseFloat(colEl.style.width) };
+          return;
+        }
+
+        const cell = e.target.closest('td[data-r]');
+        if (!cell) return;
+        const tb = cell.closest('.tb');
+        const editing = document.activeElement;
+        const { r, c } = cellPos(cell);
+
+        // While typing a formula: clicking or dragging over cells inserts their reference (like Excel)
+        if (editing !== cell && editing.matches('td[contenteditable="true"]') && editing.closest('.tb') === tb) {
+          const text = editing.textContent;
+          const caret = caretOffset(editing);
+          if (text[0] === '=' && /[=+\-*\/^(,:]$/.test(text.slice(0, caret))) {
+            e.preventDefault();
+            drag = { mode: 'point', tb, el: editing, from: { r, c }, before: text.slice(0, caret), after: text.slice(caret) };
+            pointAt(cell);
+            return;
+          }
+        }
+
+        // Clicking inside the cell that is being typed in just moves the caret
+        if (cell === editing && cell.isContentEditable) return;
+
+        // Otherwise select cells: Shift+click extends the selection, dragging selects a range
+        if (e.shiftKey && cellRange && cellRange.tb === tb) {
+          e.preventDefault();
+          setRange(tb, cellRange.r1, cellRange.c1, r, c);
+        } else {
+          setRange(tb, r, c, r, c);
+          drag = { mode: 'select', tb };
+        }
+      });
+
+      document.addEventListener('mouseover', (e) => {
+        if (!drag || drag.mode === 'resize') return;
+        const cell = e.target.closest('td[data-r]');
+        if (!cell || cell.closest('.tb') !== drag.tb) return;
+        const { r, c } = cellPos(cell);
+        if (drag.mode === 'select') {
+          if (r !== cellRange.r2 || c !== cellRange.c2) setRange(drag.tb, cellRange.r1, cellRange.c1, r, c);
+        } else if (drag.mode === 'point') {
+          pointAt(cell);
+        } else {
+          previewFill(r, c);
+        }
+      });
+
+      document.addEventListener('mousemove', (e) => {
+        if (!drag || drag.mode !== 'resize') return;
+        const width = Math.max(40, Math.round(drag.startWidth + e.clientX - drag.startX));
+        drag.colEl.style.width = width + 'px';
+        const table = drag.tb.querySelector('table');
+        const cols = [...table.querySelectorAll('col')];
+        table.style.width = cols.reduce((sum, col) => sum + parseFloat(col.style.width), 0) + 'px';
+      });
+
+      document.addEventListener('mouseup', () => {
+        if (!drag) return;
+        const finished = drag;
+        drag = null;
+        if (finished.mode === 'select') positionHandle();
+        if (finished.mode === 'fill') {
+          drag = finished;
+          finishFill();
+          drag = null;
+        }
+        if (finished.mode === 'resize') {
+          const b = bOf(finished.tb);
+          b.colWidths = [...finished.tb.querySelectorAll('col')]
+            .slice(1)
+            .map((col) => parseFloat(col.style.width));
+          touch();
+          positionHandle();
+        }
+        if (finished.mode === 'point') {
+          keepEditing = true;
+          setTimeout(() => (keepEditing = false));
+        }
+      });
+
+      document.addEventListener('click', (e) => {
+        if (keepEditing) return;
+        const t = e.target,
+          f = t.closest('.tb2 button');
+
+        // Clicking or tapping a link opens it (but not when the click ends a text selection)
+        const link = t.closest('.rich a, td a');
+        if (link && getSelection().isCollapsed) {
+          window.open(link.href, '_blank', 'noopener');
+          return;
+        }
+
+        // Menus (text color, symbols) close when clicking anywhere else
+        document.querySelectorAll('.palette').forEach((panel) => {
+          if (!panel.parentElement.contains(t)) panel.hidden = true;
+        });
+
+        if (f) {
+          if (f.dataset.menu !== undefined) {
+            const panel = f.parentElement.querySelector('.palette');
+            panel.hidden = !panel.hidden;
+            return;
+          }
+          if (f.dataset.color) {
+            applyTextColor(f.dataset.color);
+            f.closest('.palette').hidden = true;
+            return;
+          }
+          if (f.dataset.accent) {
+            setAccent(f.dataset.accent);
+            f.closest('.palette').hidden = true;
+            return;
+          }
+          if (f.dataset.symbol) {
+            insertSymbol(f.dataset.symbol);
+            f.closest('.palette').hidden = true;
+            return;
+          }
+          if (f.dataset.act === 'add-step') {
+            // Steps live in the procedure, which is on the Protocol page
+            $('.tabs [data-page="protocol"]').click();
+            insertBlock(() => ({ type: 'step', md: '', done: false }), 'procedure');
+            return;
+          }
+          if (f.dataset.act === 'insert-table') {
+            insertBlock((arr) => newTable(arr));
+            return;
+          }
+          if (f.dataset.act === 'insert-code') {
+            insertBlock(() => ({ type: 'code', code: '', lang: 'python' }));
+            return;
+          }
+          if (f.dataset.act === 'insert-text') {
+            insertBlock(() => ({ type: 'text', md: '', html: emptyLines(1) }));
+            return;
+          }
+          if (f.dataset.act === 'insert-link') {
+            insertLink();
+            return;
+          }
+          if (f.dataset.act === 'insert-time') {
+            insertTimestamp();
+            return;
+          }
+          if (f.dataset.act === 'paste-table') {
+            pasteTable();
+            return;
+          }
+          if (f.dataset.block) {
+            toggleBlock(f.dataset.block);
+            return;
+          }
+          if (f.dataset.decimals) {
+            changeDecimals(f.closest('.tb'), +f.dataset.decimals);
+            return;
+          }
+          if (f.dataset.align) {
+            // Align every selected cell (one cell or a whole range)
+            f.closest('.tb')
+              .querySelectorAll('td.rng')
+              .forEach((cell) => {
+                const b = bOf(cell);
+                if (!b.cellAlign) b.cellAlign = b.rows.map((r) => Array(r.length).fill(''));
+                b.cellAlign[cell.dataset.r][cell.dataset.c] = f.dataset.align;
+                cell.style.textAlign = f.dataset.align;
+                cell.dataset.align = f.dataset.align;
+              });
+            touch();
+            return;
+          }
+          const flag = CELL_FLAGS[f.dataset.cmd];
+          if (flag && document.activeElement.matches('td[data-r]:not([contenteditable="true"])')) {
+            // A selected cell: format the whole cell(s)
+            formatCells(flag);
+            updateToolbarState();
+            return;
+          }
+          document.execCommand(f.dataset.cmd);
+          if (document.activeElement.matches('[contenteditable="true"]'))
+            document.activeElement.dispatchEvent(new Event('input', { bubbles: true }));
+          updateToolbarState();
+          return;
+        }
+        if (t.matches('td[data-r]')) {
+          t.focus();
+          return;
+        }
+        const a = t.closest('[data-a]');
+        if (!a) return;
+        const act = a.dataset.a;
+        if (act === 'add') {
+          const s = a.dataset.s,
+            arr = D.sections[s],
+            k = a.dataset.t;
+          // A new Materials line already has its arrow
+          const empty =
+            k === 'text' && s === 'materials'
+              ? { type: 'text', md: '', html: emptyLines(1) }
+              : { type: k, md: '', done: false };
+          arr.push(k === 'table' ? newTable(arr) : empty);
+          render();
+          touch();
+          const n = $(`#${s} .blk[data-i="${arr.length - 1}"]`);
+          if (k === 'table') n.querySelector('td').focus();
+          else n.querySelector('.rich').focus();
+          return;
+        }
+        const bl = a.closest('.blk'),
+          s = bl.dataset.s,
+          i = +bl.dataset.i,
+          arr = D.sections[s],
+          b = arr[i];
+        if (act === 'copy') {
+          copyTable(b, a);
+          return;
+        }
+        if (act === 'csv') {
+          downloadCsv(b);
+          return;
+        }
+        if (act === 'rm') {
+          arr.splice(i, 1);
+        } else if (act === 'up' || act === 'dn') {
+          const j = i + (act === 'up' ? -1 : 1);
+          if (!arr[j]) return;
+          [arr[i], arr[j]] = [arr[j], arr[i]];
+        } else {
+          const g = b.rows;
+          if (!b.cellHtml) b.cellHtml = g.map((r) => Array(r.length).fill(''));
+          if (!b.cellAlign) b.cellAlign = g.map((r) => Array(r.length).fill(''));
+          if (act === 'r+') {
+            const count = Math.max(1, Math.min(100, +bl.querySelector('.add-count').value || 1));
+            for (let k = 0; k < count; k++) {
+              g.push(g[0].map(() => ''));
+              b.cellHtml.push(g[0].map(() => ''));
+              b.cellAlign.push(g[0].map(() => ''));
+            }
+          }
+          if (act === 'c+' && g[0].length < 26) {
+            g.forEach((r) => r.push(''));
+            b.cellHtml.forEach((r) => r.push(''));
+            b.cellAlign.forEach((r) => r.push(''));
+          }
+          if (act === 'r-' && g.length > 1) {
+            g.pop();
+            b.cellHtml.pop();
+            b.cellAlign.pop();
+            dropStyles(b, (r) => r >= g.length);
+          }
+          if (act === 'c-' && g[0].length > 1) {
+            g.forEach((r) => r.pop());
+            b.cellHtml.forEach((r) => r.pop());
+            b.cellAlign.forEach((r) => r.pop());
+            dropStyles(b, (r, c) => c >= g[0].length);
+            if (b.colWidths) b.colWidths.length = Math.min(b.colWidths.length, g[0].length);
+          }
+        }
+        render();
+        touch();
+      });
+      document.addEventListener('change', (e) => {
+        if (e.target.matches('.ck')) {
+          bOf(e.target).done = e.target.checked;
+          touch();
+        } else if (e.target.matches('.code-lang')) {
+          bOf(e.target).lang = e.target.value;
+          paintCode(e.target.closest('.blk').querySelector('.code-input'));
+          touch();
+        }
+      });
+      document.addEventListener('focusin', (e) => {
+        const t = e.target;
+        updateToolbarState();
+        if (t.matches('td[data-r]')) {
+          const raw = bOf(t).rows[t.dataset.r][t.dataset.c];
+          const tb = t.closest('.tb');
+          t.closest('table').querySelectorAll('td.selected').forEach((cell) => {
+            cell.classList.remove('selected');
+          });
+          t.classList.add('selected');
+          setRange(tb, +t.dataset.r, +t.dataset.c, +t.dataset.r, +t.dataset.c);
+          showInFormulaBar(tb, raw, colorReferences(tb, raw));
+          t.dataset.editing = 'false';
+        }
+      });
+      document.addEventListener('focusout', (e) => {
+        const t = e.target;
+        if (e.relatedTarget && e.relatedTarget.closest('.modal')) return; // focus went to the link dialog
+        if (t === suggestFor) hideSuggestions();
+        if (!t.isConnected) return;
+
+        if (t.matches('.rich') && !t.textContent.trim() && !t.querySelector('li') && t.children.length <= 1) {
+          // Nothing written: back to one empty line (a Materials line keeps its arrow)
+          const empty = emptyLines(1);
+          if (t.innerHTML !== empty) {
+            t.innerHTML = empty;
+            bOf(t).html = empty;
+            touch();
+          }
+          markEmpty(t);
+        }
+
+        if (t.matches('td[data-r]')) {
+          const b = bOf(t);
+          const tb = t.closest('.tb');
+          t.contentEditable = 'false';
+          t.dataset.editing = 'false';
+          recordTableChanges(); // a finished cell edit is one undo step
+          t.innerHTML = cellView(b, +t.dataset.r, +t.dataset.c);
+          t.classList.toggle('is-num', isNumber(b.rows, +t.dataset.r, +t.dataset.c));
+          t.classList.toggle('err', isError(b.rows, +t.dataset.r, +t.dataset.c));
+          if (!e.relatedTarget || !e.relatedTarget.matches('.formula')) {
+            tb.querySelector('.formula').disabled = true;
+            clearReferences(tb);
+          }
+          // Leaving the table: nothing is selected any more
+          if (!e.relatedTarget || !e.relatedTarget.closest('.tb')) clearRange();
+        }
+      });
+      document.addEventListener('input', (e) => {
+        const t = e.target;
+        if (t.matches('#ti, .step-title, .tn') && !t.textContent) t.replaceChildren();
+        if (t.id === 'ti') {
+          D.title = t.textContent;
+          tabTitle();
+        } else if (t.matches('.rich')) {
+          if ([...t.childNodes].some(isLooseNode)) {
+            // Text typed outside any <p>: wrap it, keeping the caret in place
+            const caret = caretOffset(t);
+            wrapLooseNodes(t);
+            setCaretOffset(t, caret);
+          }
+          bOf(t).html = t.innerHTML;
+          markEmpty(t);
+        } else if (t.matches('textarea.code-input')) {
+          bOf(t).code = t.value;
+          paintCode(t);
+        } else if (t.dataset.f === 'stepTitle') {
+          bOf(t).stepTitle = t.textContent;
+        } else if (t.dataset.r !== undefined) {
+          const b = bOf(t);
+          if (!b.cellHtml) b.cellHtml = b.rows.map((r) => Array(r.length).fill(''));
+          if (!b.cellAlign) b.cellAlign = b.rows.map((r) => Array(r.length).fill(''));
+          const text = t.textContent;
+          b.rows[t.dataset.r][t.dataset.c] = text;
+          // Rich formatting (bold etc.) is only kept for plain values, never for formulas
+          const formatted = text[0] !== '=' && /<([a-z][^>]*)>/i.test(t.innerHTML);
+          b.cellHtml[t.dataset.r][t.dataset.c] = formatted ? t.innerHTML : '';
+          refresh(t.closest('table'), b);
+          if (!e.isComposing) onCellTyping(t);
+        } else if (t.dataset.f === 'name') bOf(t).name = t.textContent;
+        else return;
+        touch();
+        updateToolbarState();
+      });
+      document.addEventListener('selectionchange', updateToolbarState);
+      document.addEventListener('input', (e) => {
+        const bar = e.target;
+        if (!bar.matches('.formula')) return;
+        const tb = bar.closest('.tb');
+        tb.querySelector('.formula-view').innerHTML = colorReferences(tb, bar.value);
+        showSuggestions(bar, bar.value, bar.selectionStart);
+      });
+      document.addEventListener('change', (e) => {
+        if (!e.target.matches('.formula')) return;
+        const cell = e.target.closest('.tb').querySelector('td[data-r].selected');
+        if (!cell) return;
+        const b = bOf(cell);
+        b.rows[cell.dataset.r][cell.dataset.c] = e.target.value;
+        b.cellHtml[cell.dataset.r][cell.dataset.c] = '';
+        refresh(cell.closest('table'), b);
+        touch();
+      });
+      document.addEventListener('dblclick', (e) => {
+        const t = e.target;
+        if (!t.matches('td[data-r]')) return;
+        const b = bOf(t);
+        const raw = b.rows[t.dataset.r][t.dataset.c];
+        // Edit the formatted version, so bold / italic typed inside the cell stays
+        editCell(t, raw, raw[0] === '=' ? '' : cellContent(b, +t.dataset.r, +t.dataset.c));
+      });
+      document.addEventListener('keydown', (e) => {
+        const t = e.target;
+        if (handleSuggestionKeys(e)) return;
+        if ((e.ctrlKey || e.metaKey) && e.key === 's') {
+          e.preventDefault();
+          save();
+        } else if (
+          t.matches('td[data-r]:not([contenteditable="true"])') &&
+          (e.metaKey || e.ctrlKey) &&
+          ['z', 'y'].includes(e.key.toLowerCase())
+        ) {
+          // Undo / redo in a table: Cmd+Z, and Shift+Cmd+Z or Ctrl+Y to go forward again.
+          // (A cell that is being typed in keeps the browser's own undo for its text)
+          e.preventDefault();
+          undoTable(t, e.key.toLowerCase() === 'y' || e.shiftKey);
+        } else if (t.matches('.rich') && e.key === 'Tab' && !e.isComposing && caretInside(t, 'li')) {
+          // Tab / Shift+Tab in a list: one level deeper / back out
+          e.preventDefault();
+          indentListItem(caretInside(t, 'li'), !e.shiftKey);
+          t.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (
+          t.matches('.rich, td[contenteditable="true"]') &&
+          (e.metaKey || e.ctrlKey) &&
+          e.key.toLowerCase() === 'k'
+        ) {
+          e.preventDefault();
+          insertLink();
+        } else if (t.matches('textarea.code-input') && handleCodeKey(e, t)) {
+          e.preventDefault(); // the code block typed what was needed itself (indent, new line...)
+        } else if (
+          t.matches('.step-title, .blk.step .rich') &&
+          ['ArrowUp', 'ArrowDown'].includes(e.key) &&
+          !(e.shiftKey || e.altKey || e.ctrlKey || e.metaKey || e.isComposing) &&
+          atEdge(t, e.key === 'ArrowDown' ? 1 : -1) &&
+          moveBetweenSteps(t, e.key === 'ArrowDown' ? 1 : -1)
+        ) {
+          e.preventDefault();
+        } else if (
+          t.matches('.rich, td[contenteditable="true"]') &&
+          (e.metaKey || e.ctrlKey) &&
+          ['b', 'i', 'u'].includes(e.key.toLowerCase())
+        ) {
+          e.preventDefault();
+          const command = { b: 'bold', i: 'italic', u: 'underline' }[e.key.toLowerCase()];
+          if (t.matches('td[contenteditable="true"]') && !getSelection().rangeCount) caretEnd(t);
+          document.execCommand(command, false);
+          t.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (
+          t.matches('td[data-r]:not([contenteditable="true"])') &&
+          ['Delete', 'Backspace'].includes(e.key)
+        ) {
+          // Clear every selected cell
+          e.preventDefault();
+          const b = bOf(t);
+          const tb = t.closest('.tb');
+          tb.querySelectorAll('td.rng').forEach((td) => {
+            b.rows[td.dataset.r][td.dataset.c] = '';
+            b.cellHtml[td.dataset.r][td.dataset.c] = '';
+          });
+          refresh(tb, b);
+          t.innerHTML = '';
+          t.classList.remove('err', 'is-num');
+          clearReferences(tb);
+          showInFormulaBar(tb, '', '');
+          touch();
+        } else if (
+          t.matches('td[data-r]:not([contenteditable="true"])') &&
+          e.key.length === 1 &&
+          !e.metaKey &&
+          !e.ctrlKey &&
+          !e.altKey
+        ) {
+          e.preventDefault();
+          editCell(t, e.key);
+          t.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (
+          t.matches('td[data-r]') &&
+          KEY_STEPS[e.key] &&
+          !(e.ctrlKey || e.metaKey || e.altKey || e.isComposing) &&
+          !(t.isContentEditable && ['ArrowLeft', 'ArrowRight'].includes(e.key))
+        ) {
+          // Like Excel: arrows, Enter and Tab go to another cell (Shift+Enter and Shift+Tab go back,
+          // Shift+arrow selects more cells). While typing in a cell, left / right move the caret
+          e.preventDefault();
+          const back = e.shiftKey && (e.key === 'Enter' || e.key === 'Tab') ? -1 : 1;
+          const extend = e.shiftKey && e.key.startsWith('Arrow') && !t.isContentEditable;
+          const [rows, cols] = KEY_STEPS[e.key];
+          moveInTable(t, rows * back, cols * back, extend);
+        } else if (t.matches('td[data-r]:not([contenteditable="true"])') && e.key === 'F2') {
+          // F2 edits the selected cell (the same as a double click)
+          e.preventDefault();
+          t.dispatchEvent(new MouseEvent('dblclick', { bubbles: true }));
+        } else if (t.matches('.step-title') && e.key === 'Enter' && !e.isComposing) {
+          // Enter in a step title continues in the step text
+          e.preventDefault();
+          const text = t.closest('.blk').querySelector('.rich');
+          text.focus();
+          caretEnd(text);
+        } else if (
+          t.matches('.rich') &&
+          t.closest('.blk.step') &&
+          e.key === 'Enter' &&
+          !e.shiftKey &&
+          !e.isComposing &&
+          !caretInside(t, 'li')
+        ) {
+          // Enter in the step text starts the next step (Shift+Enter is a new line)
+          e.preventDefault();
+          addStepAfter(t.closest('.blk'));
+        } else if (
+          t.matches('td[data-r]:not([contenteditable="true"])') &&
+          (e.metaKey || e.ctrlKey) &&
+          ['b', 'i', 'u'].includes(e.key.toLowerCase())
+        ) {
+          // Bold / italic / underline for the whole selected cells
+          e.preventDefault();
+          formatCells({ b: 'bold', i: 'italic', u: 'underline' }[e.key.toLowerCase()]);
+          updateToolbarState();
+        } else if (t.matches('.rich') && e.key === ' ' && !e.shiftKey && autoList(t)) {
+          e.preventDefault();
+          t.dispatchEvent(new Event('input', { bubbles: true }));
+        } else if (t.matches('.formula') && e.key === 'Enter') {
+          // Save the formula, then go back to its cell so the arrow keys keep working
+          e.preventDefault();
+          t.dispatchEvent(new Event('change', { bubbles: true }));
+          const cell = t.closest('.tb').querySelector('td.selected');
+          if (cell) cell.focus();
+          else t.blur();
+        } else if (e.key === 'Escape' && t.matches('.rich')) t.blur();
+      });
+      /* ---- copy and paste of table cells (also from and to Excel, Google Sheets and Benchling) ---- */
+      // Cells copied on this page, so pasting them back keeps their formulas
+      let copiedCells = null;
+
+      // Clipboard text as rows of cells: a tab between cells, a new line between rows.
+      // A cell in "quotes" may hold tabs and new lines, and "" stands for one quote mark
+      function parseTable(text) {
+        const rows = [];
+        let row = [''];
+        let quoted = false;
+
+        for (let i = 0; i < text.length; i++) {
+          const ch = text[i];
+          const last = row.length - 1;
+          if (quoted && ch === '"' && text[i + 1] === '"') {
+            row[last] += '"';
+            i++;
+          } else if (quoted && ch === '"') {
+            quoted = false;
+          } else if (quoted) {
+            row[last] += ch;
+          } else if (ch === '"' && row[last] === '') {
+            quoted = true;
+          } else if (ch === '\t') {
+            row.push('');
+          } else if (ch === '\n') {
+            rows.push(row);
+            row = [''];
+          } else {
+            row[last] += ch;
+          }
+        }
+        rows.push(row);
+
+        // Excel ends what it copies with a new line: that is not an extra row
+        if (rows.length > 1 && rows[rows.length - 1].join('') === '') rows.pop();
+        return rows;
+      }
+
+      // Make a table at least this big (new cells are empty), up to the 26 columns A-Z
+      function growTable(b, rows, cols) {
+        const width = Math.min(26, Math.max(cols, b.rows[0].length));
+        const height = Math.max(rows, b.rows.length);
+        [b.rows, b.cellHtml, b.cellAlign].forEach((grid) => {
+          grid.forEach((row) => {
+            while (row.length < width) row.push('');
+          });
+          while (grid.length < height) grid.push(Array(width).fill(''));
+        });
+      }
+
+      // Ctrl+C on selected cells: other programs get the values as shown, this page keeps the formulas
+      function copyCells(e) {
+        const cell = document.activeElement.closest('td[data-r]');
+        if (!cell || cell.isContentEditable || !cellRange) return false; // typed text copies as usual
+        e.preventDefault();
+
+        const b = bOf(cell);
+        const { top, bottom, left, right } = bounds(cellRange);
+        const grid = b.rows.slice(top, bottom + 1).map((row) => row.slice(left, right + 1));
+        const text = grid
+          .map((row, y) =>
+            row
+              .map((_, x) => String(showCell(b, top + y, left + x)).replace(/[\t\n]+/g, ' '))
+              .join('\t'),
+          )
+          .join('\n');
+
+        e.clipboardData.setData('text/plain', text);
+        copiedCells = { text, grid, top, left };
+        return true;
+      }
+
+      document.addEventListener('copy', copyCells);
+      document.addEventListener('cut', (e) => {
+        // Cut = copy, then clear the cells (the Delete key does the clearing)
+        if (!copyCells(e)) return;
+        document.activeElement.dispatchEvent(
+          new KeyboardEvent('keydown', { key: 'Delete', bubbles: true }),
+        );
+      });
+
+      // Paste into a table: a block of cells fills the table from the selected cell on.
+      // Returns false when it is only text for a cell that is being typed in
+      function pasteIntoTable(e, cell) {
+        const text = e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
+        if (!text) return false;
+        const mine = copiedCells && copiedCells.text === text ? copiedCells : null;
+        const grid = mine ? mine.grid : parseTable(text);
+        if (grid.length === 1 && grid[0].length === 1 && cell.isContentEditable) return false;
+        e.preventDefault();
+
+        const tb = cell.closest('.tb');
+        const b = bOf(cell);
+        const { s, i } = tb.closest('.blk').dataset;
+        const start =
+          cellRange && cellRange.tb === tb
+            ? bounds(cellRange)
+            : { top: +cell.dataset.r, left: +cell.dataset.c };
+        const width = Math.max(...grid.map((row) => row.length));
+
+        // A table that is too small grows to fit what is pasted, plus one empty row and column
+        if (start.top + grid.length > b.rows.length) growTable(b, start.top + grid.length + 1, 0);
+        if (start.left + width > b.rows[0].length) growTable(b, 0, start.left + width + 1);
+
+        grid.forEach((row, y) => {
+          row.forEach((value, x) => {
+            const r = start.top + y;
+            const c = start.left + x;
+            if (c >= b.rows[0].length) return; // past column Z
+            const isFormula = mine && value[0] === '=';
+            b.rows[r][c] = isFormula
+              ? shiftFormula(value, start.top - mine.top, start.left - mine.left)
+              : value;
+            b.cellHtml[r][c] = '';
+          });
+        });
+
+        render();
+        touch();
+        const newTb = $(`#${s} .blk[data-i="${i}"] .tb`);
+        const lastCol = Math.min(start.left + width, b.rows[0].length) - 1;
+        cellAt(newTb, start.top, start.left).focus();
+        setRange(newTb, start.top, start.left, start.top + grid.length - 1, lastCol);
+        return true;
+      }
+
+      document.addEventListener('paste', (e) => {
+        const cell = document.activeElement.closest('td[data-r]');
+        if (cell && pasteIntoTable(e, cell)) return;
+        if (e.target.isContentEditable) {
+          e.preventDefault();
+          document.execCommand(
+            'insertText',
+            false,
+            e.clipboardData.getData('text/plain').replace(/\s*\n\s*/g, ' '),
+          );
+        }
+      });
+
+      /* ---- toolbar and startup ---- */
+      $('#bn').onclick = () => openTab(blank());
+      // Export menu: JSON (edit again later), Markdown and plain text (share with others)
+      $('#be').onclick = () => {
+        $('#export-menu').hidden = !$('#export-menu').hidden;
+      };
+      $('#export-menu').onclick = (e) => {
+        const item = e.target.closest('[data-export]');
+        if (!item) return;
+        $('#export-menu').hidden = true;
+        exportAs(item.dataset.export);
+      };
+      document.addEventListener('click', (e) => {
+        if (!e.target.closest('.menu-wrap')) $('#export-menu').hidden = true;
+      });
+      document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape') $('#export-menu').hidden = true;
+      });
+      $('#bp').onclick = () => window.print();
+
+      // The header buttons switch between the protocol page and the notes page.
+      // Every protocol (tab) remembers which of the two it was left on
+      function showPage(page) {
+        $('#doc').dataset.page = page;
+        document.body.dataset.page = page;
+        document.querySelectorAll('textarea.code-input').forEach(fitCode);
+        document.querySelectorAll('.tabs button').forEach((button) => {
+          button.classList.toggle('active', button.dataset.page === page);
+        });
+        tabs[shownTab].page = page;
+        keepTabs();
+      }
+      document.querySelectorAll('.tabs button').forEach((button) => {
+        button.onclick = () => showPage(button.dataset.page);
+      });
+
+      // Enter inside a text block starts a new <p> (instead of a <div>)
+      document.execCommand('defaultParagraphSeparator', false, 'p');
+      $('[data-act="paste-table"]').disabled = !hasTableClip();
+      $('#fi').onchange = (e) => {
+        [...e.target.files].forEach(openFile);
+        e.target.value = '';
+      };
+      addEventListener('dragover', (e) => e.preventDefault());
+      addEventListener('drop', (e) => {
+        e.preventDefault();
+        [...e.dataTransfer.files].forEach(openFile);
+      });
+      addEventListener('beforeprint', () => document.activeElement.blur());
+      addEventListener('beforeunload', (e) => {
+        if (tabs.some((tab) => tab.dirty)) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+      // Start with the protocols that were open last time
+      try {
+        const kept = JSON.parse(localStorage.getItem(TABS_KEY));
+        kept.tabs.forEach((tab) => {
+          tabs.push({
+            doc: norm(tab.doc),
+            dirty: Boolean(tab.dirty),
+            page: tab.page === 'notes' ? 'notes' : 'protocol',
+            scroll: Number(tab.scroll) || 0,
+          });
+        });
+        shownTab = Math.min(Math.max(0, Math.floor(Number(kept.shown)) || 0), tabs.length - 1);
+      } catch {}
+
+      // Nothing kept yet: the protocol that earlier versions of this page kept, or else the example
+      if (!tabs.length) {
+        shownTab = 0;
+        try {
+          tabs.push(makeTab(norm(JSON.parse(localStorage.getItem('protocol-notebook')))));
+        } catch {
+          tabs.push(makeTab(norm(demo())));
+        }
+      }
+      loadTab();
+      try {
+        setTabsCollapsed(localStorage.getItem(COLLAPSED_KEY) === '1');
+      } catch {}
+      updateStickyOffset();
+    </script>
+  </body>
+</html>
