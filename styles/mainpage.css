@@ -1,89 +1,214 @@
-ul {
-    list-style-type: none;
-    margin: 0;
-    padding: 0;
-    overflow: hidden;
-    background-color: #f2f2f2;
-    position: fixed;
-    top: 0;
-    width: 100%;
-  }
+/* Only for the front page (index.html) */
 
-  li {
-    float: left;
-  }
+/* ---------- The three picture panels ---------- */
 
-  li a {
-    display: block;
-    color: #262626;
-    text-align: center;
-    padding: 16px 16px;
-    text-decoration: none;
-  }
+.hero {
+    position: relative; /* lets the text be placed on top of the pictures */
+    background: black; /* the color of the thin gaps between the panels */
+}
 
-  li a:hover:not(.active) {
-    background-color: #cecece;
-  }
+.panels {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px; /* the black lines between the panels */
+    height: clamp(440px, 76vh, 820px);
+}
 
-  .active {
-    font-weight: bold;
-    background-color: #b5bdd1;
-  }
-
-  h2 {
-    font-weight: bold;
-    padding: 0 75px;
-    margin-bottom: 20%;
-    margin-top: 20%;
-    font-size: 70px;
-    text-align: center;
-    color: #ffffff;
-  }
-    
-  p {
-    padding: 15px 10px;
-  }
-    
-  .parentClass {
+.panel {
     position: relative;
-    background: rgb(255, 255, 255);
-    margin-top: 40px;
-  }
-    
-  .childClass {
-    top: 0;
-    left: 0;
-    opacity: 0.3;
-    height: 99%;
-    background: rgb(102, 82, 82);
+    margin: 0;
+    overflow: hidden;
+}
+
+/* All pictures lie on top of each other and are hidden... */
+.panel img {
     position: absolute;
-    
-  }
+    /* 1px bigger than the panel on every side, so the picture below never shows along the edge */
+    inset: -1px;
+    width: calc(100% + 2px);
+    height: calc(100% + 2px);
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity 0s 1.5s; /* the old picture waits until the new one has faded in */
+}
 
-  .child1 {
-    left: 0;
-    width: 100%;
-  }
-    
-  .child2 {
-    width: 100%;
-    margin-top: -250px;
+/* ...except this one. panels.js moves the class "is-visible" from picture to picture */
+.panel img.is-visible {
+    z-index: 1;
     opacity: 1;
-    background: rgba(92, 92, 92, 0);
-  }
+    transition: opacity 1.5s;
+}
 
-  #rcorners2 {
-    border-radius: 10px;
-    padding: 20px;
-    margin: 20px;
-    background-color: whitesmoke;
-    box-shadow: 0 3px 10px rgb(0 0 0 / 50%);
-    height: 0%;
-    margin-left: 20px;
-    margin-top: 20px;
-    width: 50%;
-  }
+/* Darkens the top and bottom of the pictures so the white text can be read */
+.panel::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    background: linear-gradient(
+        rgb(0 0 0 / 50%),
+        rgb(0 0 0 / 0%) 24%,
+        rgb(0 0 0 / 0%) 40%,
+        rgb(0 0 0 / 75%)
+    );
+}
 
-  .container > * {
-    display: inline-block;
-  }
+.panel figcaption {
+    position: absolute;
+    top: 16px;
+    left: 20px;
+    z-index: 3;
+    font-weight: bold;
+    color: white;
+}
+
+.hero-text {
+    position: absolute;
+    right: var(--side-space);
+    bottom: 32px;
+    left: var(--side-space);
+    z-index: 4;
+    color: white;
+}
+
+.hero-text h1 {
+    font-family: var(--title-font);
+    font-size: clamp(56px, 12vw, 176px);
+    font-weight: normal;
+    line-height: 0.95;
+}
+
+.hero-text p {
+    max-width: 34em;
+    margin-top: 12px;
+    font-size: clamp(17px, 1.6vw, 21px);
+}
+
+#pause-button {
+    margin-top: 16px;
+    padding: 6px 12px;
+    font: inherit;
+    font-size: 14px;
+    color: white;
+    background: rgb(0 0 0 / 35%);
+    border: 1px solid rgb(255 255 255 / 60%);
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+#pause-button:hover {
+    background: rgb(0 0 0 / 70%);
+}
+
+
+/* ---------- CV ---------- */
+
+.cv {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 72px var(--side-space);
+}
+
+.intro {
+    max-width: 32em;
+    margin-bottom: 72px;
+    font-size: clamp(20px, 2.2vw, 26px);
+    line-height: 1.45;
+}
+
+/* One block, e.g. Education: the heading to the left, the entries to the right */
+.cv-block {
+    display: grid;
+    grid-template-columns: 1fr 2.4fr;
+    gap: 24px 48px;
+    padding: 40px 0;
+    border-top: 2px solid var(--ink);
+}
+
+.cv-block h2 {
+    font-size: 26px;
+    line-height: 1.2;
+}
+
+/* One entry, e.g. a degree or a job */
+.entry + .entry {
+    margin-top: 28px;
+    padding-top: 28px;
+    border-top: 1px solid var(--line);
+}
+
+.entry h3 {
+    font-size: 19px;
+    line-height: 1.35;
+}
+
+/* Title to the left and date to the right */
+.entry-top {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 4px 32px;
+}
+
+.entry .date {
+    flex: none; /* keeps the date on one line */
+    color: var(--muted);
+}
+
+.entry .details {
+    margin-top: 2px;
+    color: var(--muted);
+}
+
+.entry .authors {
+    margin-top: 8px;
+}
+
+.entry ul {
+    margin: 10px 0 0;
+    padding-left: 20px;
+}
+
+.entry li + li {
+    margin-top: 4px;
+}
+
+.entry li::marker {
+    color: var(--muted);
+}
+
+.orcid {
+    margin-bottom: 24px;
+}
+
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 700px) {
+    .cv {
+        padding-top: 48px;
+        padding-bottom: 48px;
+    }
+
+    .intro {
+        margin-bottom: 48px;
+    }
+
+    .cv-block {
+        grid-template-columns: 1fr;
+    }
+
+    /* The date goes below the title */
+    .entry-top {
+        flex-direction: column;
+    }
+
+    .entry .details {
+        overflow-wrap: anywhere; /* lets long links break */
+    }
+
+    .panel figcaption {
+        left: 10px;
+        font-size: 15px;
+    }
+}

@@ -1,9 +1,20 @@
+<!-- Shown at the top of every page. Loaded by head.js -->
 <header class="site-header">
-    <div class="site-title">
-        Thomas Gosvig | Software
-    </div>
+    <a class="site-title" href="index.html">
+        <img src="goth.png" alt="" width="52" height="52">
+        Thomas Gosvig
+    </a>
 
-    <nav>
-        geekkkkkkk
+    <nav aria-label="Main">
+        <!-- The menu opens when the mouse is over "Projects". See "Drop-down menu" in styles/style.css -->
+        <div class="dropdown">
+            <a href="projects.html" data-nav="projects">Projects ▾</a>
+
+            <div class="dropdown-menu">
+                <a href="projects-protein.html">Protein Science</a>
+                <a href="projects-science.html">Science &amp; Lab Tools</a>
+                <a href="projects-other.html">Other</a>
+            </div>
+        </div>
     </nav>
 </header>

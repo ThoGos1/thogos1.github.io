@@ -1,0 +1,139 @@
+/* For projects.html and its three sub-pages */
+
+.projects {
+    max-width: 1000px;
+    margin: 0 auto;
+    padding: 40px var(--side-space) 88px;
+}
+
+.projects h1 {
+    font-size: clamp(34px, 5vw, 52px);
+    line-height: 1.1;
+}
+
+.projects .lead {
+    max-width: 34em;
+    margin-top: 16px;
+    font-size: 20px;
+}
+
+
+/* ---------- Menu with the three sub-pages ---------- */
+
+.sub-menu {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 28px;
+    margin-bottom: 48px;
+    border-bottom: 1px solid var(--line);
+}
+
+.sub-menu a {
+    padding: 10px 0;
+    color: var(--muted);
+    text-decoration: none;
+    border-bottom: 3px solid transparent;
+}
+
+.sub-menu a:hover {
+    color: var(--ink);
+}
+
+.sub-menu a.is-current {
+    font-weight: bold;
+    color: var(--ink);
+    border-bottom-color: var(--ink);
+}
+
+
+/* ---------- One project: square picture to the left, text to the right ---------- */
+
+.project {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    gap: 36px;
+    align-items: center;
+    padding: 36px 0;
+    border-bottom: 1px solid var(--line);
+}
+
+.project img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1; /* always square, also if the picture is not */
+    object-fit: cover;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+}
+
+.project h2 {
+    font-size: 26px;
+    line-height: 1.25;
+}
+
+.project p {
+    max-width: 36em;
+    margin: 8px 0 14px;
+}
+
+
+/* ---------- The three categories on projects.html ---------- */
+
+.categories {
+    margin-top: 48px;
+    border-top: 2px solid var(--ink);
+}
+
+.category {
+    display: grid;
+    grid-template-columns: 1fr 1.4fr;
+    gap: 8px 40px;
+    align-items: baseline;
+    padding: 32px 0;
+    color: var(--ink);
+    text-decoration: none;
+    border-bottom: 1px solid var(--line);
+}
+
+.category h2 {
+    font-size: 28px;
+    line-height: 1.2;
+}
+
+.category:hover h2 {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 5px;
+}
+
+
+/* ---------- Small screens ---------- */
+
+@media (max-width: 600px) {
+    .sub-menu {
+        display: grid;
+        grid-template-columns: auto auto;
+        gap: 4px 16px;
+        padding-bottom: 12px;
+        font-size: 16px;
+    }
+
+    .sub-menu a {
+        justify-self: start;
+        padding: 6px 0;
+    }
+
+    .project {
+        grid-template-columns: 112px 1fr;
+        gap: 18px;
+        align-items: start;
+    }
+
+    .project h2 {
+        font-size: 21px;
+    }
+
+    .category {
+        grid-template-columns: 1fr;
+    }
+}

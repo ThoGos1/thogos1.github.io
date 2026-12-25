@@ -1,56 +1,230 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
     <head>
-        <title>Thomas Gosvig | Software</title>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Thomas Gosvig</title>
+        <meta name="description" content="CV and projects by Thomas Gosvig.">
+        <meta property="og:title" content="Thomas Gosvig">
+        <meta property="og:description" content="CV and projects by Thomas Gosvig.">
+        <meta name="google-site-verification" content="cHVZIkW5Y6aoSzTGgSlnc0SdDHQVZogMu3L-jWrtHgc">
+
+        <link rel="icon" href="goth.png" type="image/png">
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manufacturing+Consent&display=swap">
         <link rel="stylesheet" href="styles/style.css">
         <link rel="stylesheet" href="styles/mainpage.css">
-        <link rel="shortcut icon" href="images/favlogo.png" type="image/png">
-        <meta property="og:description" content="Personal projects and software by Thomas Gosvig.">
-        <meta name="google-site-verification" content="cHVZIkW5Y6aoSzTGgSlnc0SdDHQVZogMu3L-jWrtHgc" />
     </head>
 
 
     <body>
         <div id="header"></div>
-        
-        
+
+
         <main>
 
-        <p>
-            Hello
-        </p>
+            <!-- ========== THE THREE PICTURE PANELS ==========
+                 To add a picture: put it in images/hero/ and copy an <img> line.
+                 The first picture in each panel must have class="is-visible". -->
+            <section class="hero">
+                <div class="panels">
 
-        <a href="projects/kana-crush.html">🌸 Play Kana Crush</a>
+                    <figure class="panel">
+                        <img class="is-visible" src="images/hero/san-diego-3.jpg" alt="High-rises reflected in the water in San Diego">
+                        <img src="images/hero/san-diego-2.jpg" alt="The colorful Sun God statue at UC San Diego">
+                        <img src="images/hero/san-diego-1.jpg" alt="Surfer on the beach at sunset">
+                        <img src="images/hero/san-diego-4.jpg" alt="Palm trees and agave by the ocean">
+                        <figcaption>San Diego, USA</figcaption>
+                    </figure>
+
+                    <figure class="panel">
+                        <img class="is-visible" src="images/hero/denmark-1.jpg" alt="Rosenborg Castle in Copenhagen">
+                        <img src="images/hero/denmark-2.jpg" alt="Sunset over Copenhagen harbour">
+                        <img src="images/hero/denmark-3.jpg" alt="Road lined with frost-covered trees">
+                        <img src="images/hero/denmark-4.jpg" alt="Bonfire by the sea with people watching">
+                        <figcaption>Copenhagen, Denmark</figcaption>
+                    </figure>
+
+                    <figure class="panel">
+                        <img class="is-visible" src="images/hero/korea-1.jpg" alt="Traditional Korean buildings below green hills">
+                        <img src="images/hero/korea-2.jpg" alt="A flock of geese on a stone path">
+                        <img src="images/hero/korea-3.jpg" alt="View over a Korean city from a forested hill">
+                        <img src="images/hero/korea-4.jpg" alt="Tall zigzag sculpture lit up at night">
+                        <figcaption>Daejeon, Korea</figcaption>
+                    </figure>
+
+                </div>
+
+                <div class="hero-text">
+                    <h1>Thomas Gosvig</h1>
+                    <p>Biochemistry in San Diego, Copenhagen and Daejeon.</p>
+                    <button id="pause-button" type="button">Pause pictures</button>
+                </div>
+            </section>
 
 
+            <!-- ========== CV ========== -->
+            <div class="cv">
 
-        <a href="projects/kana-jump4point0withcrush.html">Bigger Kana</a>
-
-
-
-
-        <a href="projects/benchling-readble.html">Benchling Tester</a>
-
-
-
-
+                <p class="intro">
+                    I am a MSc Biotechnology student at the Technical University of Denmark (DTU),
+                    interested in the intersection of protein engineering, biophysics, and computational biology.
+                    I am particularly curious about how to engineer proteins for specific functions,
+                    especially in the context of drug design and development.
+                </p>
 
 
+                <section class="cv-block" id="experience">
+                    <h2>Experience</h2>
+
+                    <div>
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3>Research Internship</h3>
+                                <p class="date">January 2026 – May 2026</p>
+                            </div>
+                            <p class="details">Technical University of Denmark (DTU), Denmark</p>
+                            <p>Part-Time</p>
+                            <ul>
+                                <li>Conducted research within the Antibody Technologies group under Andreas Hougaard Laustsen-Kiel.</li>
+                                <li>Expressed, purified, and screened phage-display-derived nanobodies against African snake venoms.</li>
+                            </ul>
+                        </article>
+
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3>Research Internship</h3>
+                                <p class="date">August 2026 – December 2026</p>
+                            </div>
+                            <p class="details">Korea Advanced Institute of Science and Technology (KAIST), South Korea</p>
+                            <p>Part-Time</p>
+                            <ul>
+                                <li>Assisted with ongoing research on angiogenesis in retinal endothelial cells in the Molecular Oncogenetics Laboratory of Prof. Dae-sik Lim (임대식).</li>
+                                <li>Learned various experimental techniques including cell culture, mouse work, tissue processing, and microscopy.</li>
+                            </ul>
+                        </article>
+
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3>Teaching Assistant</h3>
+                                <p class="date">[August 2023 – June 2026]</p>
+                            </div>
+                            <p class="details">Technical University of Denmark (DTU), Denmark</p>
+                            <p>Part-Time</p>
+                            <ul>
+                                <li>Supported over 200 students in advanced engineering mathematics across semesters and summer sessions.</li>
+                                <li>Proactively took on additional responsibilities, including grading, participation in oral examinations, and lecture support, going beyond the standard expectations.</li>
+                            </ul>
+                        </article>
+                    </div>
+                </section>
 
 
+                <section class="cv-block" id="education">
+                    <h2>Education</h2>
+
+                    <div>
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3>MSc Biotechnology - Honours (Mentor: Anne Ljungars)</h3>
+                                <p class="date">August 2026 – Present</p>
+                            </div>
+                            <p class="details">Technical University of Denmark (DTU), Denmark</p>
+                            <p>Full-time · 120 ECTS</p>
+                            <ul>
+                                <li>Focusing on protein engineering and biopharmaceutical development.</li>
+                                <li>Early Start student and selected for DTU’s highly competitive Honours Program (top <10% of students).</li>
+                            </ul>
+                        </article>
+
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3>Exchange Stay (MSc Level)</h3>
+                                <p class="date">August 2026 – December 2026</p>
+                            </div>
+                            <p class="details">Korea Advanced Institute of Science and Technology (KAIST), South Korea</p>
+                            <p>Full-time · 12 credits</p>
+                            <ul>
+                                <li>Coursework in generative biology and AI-assisted protein engineering.</li>
+                                <li>Assisted with ongoing research on angiogenesis in retinal endothelial cells.</li>
+                            </ul>
+                        </article>
+
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3>BSc Life Science Engineering</h3>
+                                <p class="date">August 2022 – June 2025</p>
+                            </div>
+                            <p class="details">Technical University of Denmark (DTU), Denmark</p>
+                            <p>Full-time · 180 ECTS</p>
+                            <ul>
+                                <li>Bachelor’s thesis: investigated binding dynamics and kinetics of engineered enzyme mutants in partnership with Novonesis.</li>
+                                <li>Built an extended two-enzyme stochastic model, aiding the group.</li>
+                            </ul>
+                        </article>
+
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3>BS Biochemistry</h3>
+                                <p class="date">September 2021 – June 2022</p>
+                            </div>
+                            <p class="details">University of California San Diego (UCSD), California, USA</p>
+                            <p>Full-time · 51 units</p>
+                            <ul>
+                                <li>Gained theoretical and organic chemistry laboratory skills in a highly international environment.</li>
+                            </ul>
+                        </article>
+
+                    </div>
+                </section>
 
 
+                <section class="cv-block" id="publications">
+                    <h2>Publications</h2>
+
+                    <div>
+                        <p class="orcid">
+                            <strong>ORCID:</strong>
+                            <a href="https://orcid.org/0009-0005-3377-877X" target="_blank" rel="noopener">0009-0005-3377-877X</a>
+                        </p>
+
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3><a href="https://doi.org/10.1016/j.drudis.2026.104856" target="_blank" rel="noopener">Discovery, design, and applications of environment-responsive antibodies</a></h3>
+                                <p class="date">19 November 2026</p>
+                            </div>
+                            <p class="details"><em>Drug Discovery Today</em> · doi.org/10.1016/j.drudis.2026.104856</p>
+                            <p class="authors">Jansen, T., Jacobsen, C. P., Tulika, T., <strong>Gosvig, T.</strong>, Sørensen, C. V., Jensen, M. B., Jenkins, T. P., Ljungars, A., Laustsen, A. H.</p>
+                        </article>
+                    </div>
+                </section>
 
 
+                <section class="cv-block" id="communications">
+                    <h2>Other Scientific Communication</h2>
 
+                    <div>
+                        <article class="entry">
+                            <div class="entry-top">
+                                <h3><a href="https://doi.org/10.1111/nyas.70385" target="_blank" rel="noopener">Engineering antivenom: research progress and future directions in snakebite envenoming therapy</a></h3>
+                                <p class="date">26 August 2026</p>
+                            </div>
+                            <p class="details"><em>Annals of the New York Academy of Sciences</em> · doi.org/10.1111/nyas.70385</p>
+                            <p class="authors">Laustsen, A. H.</p>
+                            <ul>
+                                <li>Contribution: co-created the graphical abstract <strong>(Acknowledged)</strong>.</li>
+                            </ul>
+                        </article>
+                    </div>
+                </section>
 
-
-
+            </div>
 
         </main>
 
 
+        <div id="footer"></div>
 
         <script src="head.js"></script>
+        <script src="panels.js"></script>
     </body>
 </html>

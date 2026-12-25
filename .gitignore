@@ -1,0 +1,5 @@
+# Original photos: very large, and they contain GPS locations.
+# The small web versions used on the site are in images/hero/
+pics/
+
+.DS_Store

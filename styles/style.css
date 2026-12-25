@@ -1,39 +1,153 @@
-body {
-    background: rgb(255, 255, 255);
-    font-family: Helvetica Neue, Helvetica, Arial, sans-serif;
-    margin:0;
-  }
+/* Shared by all pages: colors, text, header and footer */
 
-article {
-    width: clamp(200px, 50%, 600px);
+:root {
+    --ink: #14181f;     /* text */
+    --muted: #586273;   /* dates and other quiet text */
+    --line: #d9dee6;    /* thin lines */
+    --accent: #2a5ca8;  /* links */
+
+    --body-font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+    --title-font: "Manufacturing Consent", "Times New Roman", serif; /* only for the name on the front page */
+
+    --side-space: clamp(20px, 5vw, 72px); /* space at the left and right of the page */
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    font-family: var(--body-font);
+    font-size: 17px;
+    line-height: 1.55;
+    color: var(--ink);
+    background: white;
+}
+
+h1,
+h2,
+h3,
+p {
+    margin: 0;
+}
+
+a {
+    color: var(--accent);
+    text-underline-offset: 3px;
+}
+
+a:focus-visible,
+button:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 3px;
+}
+
+
+/* ---------- Header ---------- */
+
+/* Keeps the space free while head.js loads the header, so the page does not jump */
+#header {
+    min-height: 84px;
 }
 
 .site-header {
-    background-color: #72a0e1;
-    color: white;
-
     display: flex;
     align-items: center;
     justify-content: space-between;
-
-    padding: 20px 40px;
-}
-
-.site-title {
-    font-size: 24px;
-    font-weight: bold;
-}
-
-.site-header nav {
-    display: flex;
-    gap: 25px;
+    gap: 16px;
+    min-height: 84px;
+    padding: 0 20px;
 }
 
 .site-header a {
-    color: white;
+    color: var(--ink);
     text-decoration: none;
 }
 
-.site-header a:hover {
-    text-decoration: underline;
+.site-title {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    font-size: clamp(21px, 2.6vw, 30px);
+    font-weight: bold;
+    line-height: 1.1;
+}
+
+
+/* ---------- Drop-down menu ---------- */
+
+.dropdown {
+    position: relative; /* the menu is placed relative to this */
+    margin-right: clamp(0px, 8vw - 40px, 80px); /* moves "Projects" to the left. Bigger number = further left */
+    font-size: 18px;
+    white-space: nowrap;
+}
+
+.dropdown > a {
+    display: block;
+    padding: 10px 0;
+}
+
+.dropdown > a.is-current {
+    font-weight: bold;
+}
+
+/* Hidden until the mouse is over it, or it is reached with the Tab key */
+.dropdown-menu {
+    position: absolute;
+    top: 100%;
+    right: 0;
+    z-index: 10; /* on top of the pictures */
+    visibility: hidden;
+    padding: 8px 0;
+    background: white;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 8px 24px rgb(0 0 0 / 15%);
+}
+
+.dropdown:hover .dropdown-menu,
+.dropdown:focus-within .dropdown-menu {
+    visibility: visible;
+}
+
+.dropdown-menu a {
+    display: block;
+    padding: 10px 20px;
+}
+
+.dropdown-menu a:hover,
+.dropdown-menu a:focus-visible {
+    background: #edf1f7;
+}
+
+
+/* ---------- Footer ---------- */
+
+.site-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 12px 40px;
+    padding: 40px var(--side-space);
+    color: white;
+    background: var(--ink);
+}
+
+.site-footer h2 {
+    font-size: 20px;
+}
+
+.site-footer ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px 28px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.site-footer a {
+    color: white;
 }
