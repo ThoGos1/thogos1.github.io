@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+        <title>Amino Acid Quiz</title>
+        <meta name="description" content="An endless multiple-choice quiz about the 20 amino acids: size, charge, pKa, codes and more.">
+        <meta name="theme-color" content="#f3f6f5">
+        <link rel="icon" href="favicon.svg" type="image/svg+xml">
+        <link rel="apple-touch-icon" href="apple-touch-icon.png">
+        <link rel="stylesheet" href="style.css">
+    </head>
+
+    <body>
+        <header>
+            <h1>Amino Acid Quiz</h1>
+            <p><span id="score">0 / 0</span><span>Streak <b id="streak">0</b></span><span>Best <b id="best">0</b></span></p>
+        </header>
+
+        <main>
+            <p id="topic"></p>
+            <h2 id="question"></h2>
+            <div id="options"></div>
+            <div id="result" role="status"></div>
+            <button id="next" type="button" hidden>Next question</button>
+        </main>
+
+        <script src="questions.js"></script>
+        <script src="app.js"></script>
+    </body>
+</html>

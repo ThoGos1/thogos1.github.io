@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Image Saver</title>
+        <meta name="description" content="Paste or drop an image and download it as a PNG or JPG.">
+        <link rel="icon" href="favicon.svg" type="image/svg+xml">
+        <link rel="stylesheet" href="style.css">
+    </head>
+
+    <body>
+        <main>
+            <h1>Image Saver</h1>
+            <p>Paste or drop an image, then download it as a PNG or JPG. Your images stay on your computer.</p>
+
+            <div id="drop">
+                <strong>Paste an image with <kbd id="shortcut">Ctrl V</kbd></strong>
+                <span>or drop images here</span>
+                <div class="buttons">
+                    <button id="paste" type="button">Paste image</button>
+                    <button id="choose" type="button">Choose files</button>
+                </div>
+                <input id="files" type="file" accept="image/*" multiple hidden>
+            </div>
+
+            <p id="message" role="status"></p>
+
+            <div id="toolbar" hidden>
+                <fieldset>
+                    <legend>Download as</legend>
+                    <label><input type="radio" name="format" value="png" checked> PNG</label>
+                    <label><input type="radio" name="format" value="jpg"> JPG</label>
+                </fieldset>
+                <span class="space"></span>
+                <button id="all" type="button">Download all</button>
+                <button id="clear" type="button">Remove all</button>
+            </div>
+
+            <div id="images"></div>
+        </main>
+
+        <script src="app.js"></script>
+    </body>
+</html>

@@ -1,0 +1,93 @@
+:root {
+    --ink: #14211d;
+    --muted: #54655f;
+    --line: #c5d0cc;
+    --main: #1d6b57;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh; /* what is left when Safari shows its bars */
+    margin: 0;
+    /* keeps clear of the notch and the line at the bottom of an iPhone */
+    padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
+    font: 17px/1.45 -apple-system, "Helvetica Neue", Helvetica, Arial, sans-serif;
+    color: var(--ink);
+    background: #f3f6f5;
+    -webkit-text-size-adjust: 100%;
+}
+
+header, main { width: 100%; max-width: 680px; margin: 0 auto; padding: 0 18px; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 20px; padding-top: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--line); }
+h1 { margin: 0; font-size: 18px; }
+header p { display: flex; gap: 16px; margin: 0; font-size: 16px; color: var(--muted); font-variant-numeric: tabular-nums; }
+header b, #score { font-weight: 600; color: var(--ink); }
+
+main { padding-top: 22px; padding-bottom: 20px; }
+#topic { margin: 0 0 4px; font-size: 15px; font-weight: 600; color: var(--main); }
+#question { min-height: 2.6em; margin: 0 0 16px; font-size: 23px; line-height: 1.3; text-wrap: balance; }
+
+button { font: inherit; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+button:focus-visible { outline: 3px solid var(--main); outline-offset: 2px; }
+
+#options { display: grid; gap: 10px; }
+.option {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 56px;
+    padding: 8px 14px;
+    font-size: 18px;
+    text-align: left;
+    color: var(--ink);
+    background: white;
+    border: 2px solid var(--line);
+    border-radius: 12px;
+}
+.option .key { flex: none; width: 1.2em; color: var(--muted); text-align: center; }
+.option .text { flex: 1; overflow-wrap: anywhere; }
+.option .note { font-size: 15px; color: var(--muted); text-align: right; }
+.option:disabled { cursor: default; opacity: 1; }
+.option.right { background: #dcf3e4; border-color: #2b8a53; }
+.option.wrong { background: #fde4e0; border-color: #c4452f; }
+.option.right .key { color: #1c6b3d; font-weight: 700; }
+.option.wrong .key { color: #a3321f; font-weight: 700; }
+@media (hover: hover) { .option:not(:disabled):hover { border-color: var(--main); } }
+.option:not(:disabled):active { background: #e6efec; }
+
+#result { margin: 14px 2px; }
+#result:empty { display: none; }
+#result strong { display: block; }
+
+#next { width: 100%; min-height: 54px; font-size: 18px; font-weight: 600; color: white; background: var(--main); border: 0; border-radius: 12px; }
+#next:active { background: #15503f; }
+
+/* On a phone the next button stays within reach of the thumb */
+@media (max-width: 600px) {
+    #next { position: sticky; bottom: calc(12px + env(safe-area-inset-bottom)); }
+}
+@media (min-width: 601px) {
+    header { padding-top: 22px; }
+    main { padding-top: 48px; }
+    #question { font-size: 28px; }
+}
+
+/* Small phones, such as an iPhone SE: everything a little tighter, so that the explanation fits above the button */
+@media (max-width: 600px) and (max-height: 640px) {
+    body { font-size: 16px; }
+    h1 { display: none; }
+    header { padding-top: 8px; padding-bottom: 6px; }
+    header p { width: 100%; justify-content: space-between; }
+    main { padding-top: 10px; padding-bottom: 10px; }
+    #question { min-height: 0; margin-bottom: 10px; font-size: 20px; }
+    #options { gap: 7px; }
+    .option { min-height: 48px; padding: 5px 12px; font-size: 17px; }
+    #result { margin: 9px 2px; line-height: 1.35; }
+    #next { min-height: 48px; bottom: calc(8px + env(safe-area-inset-bottom)); }
+}
