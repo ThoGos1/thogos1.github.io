@@ -207,8 +207,35 @@
         overflow-wrap: anywhere; /* lets long links break */
     }
 
+    /* The panels get the same shape as the photos, so they are not cropped to thin strips */
+    .panels {
+        gap: 3px;
+        height: auto;
+    }
+
+    .panel {
+        aspect-ratio: 3 / 4;
+    }
+
     .panel figcaption {
-        left: 10px;
-        font-size: 15px;
+        top: 8px;
+        left: 8px;
+        right: 4px;
+        font-size: 13px;
+        line-height: 1.25;
+    }
+
+    /* The name stays on top of the pictures, the rest of the text goes below them */
+    .hero-text {
+        position: relative;
+        right: auto;
+        bottom: auto;
+        left: auto;
+        margin-top: -14vw;
+        padding: 0 var(--side-space) 20px;
+    }
+
+    .hero-text h1 {
+        font-size: 14vw;
     }
 }

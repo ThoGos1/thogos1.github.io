@@ -1,0 +1,6 @@
+[submodule "projects/AFjsontofasta"]
+	path = projects/AFjsontofasta
+	url = https://github.com/ThoGos1/AF-fasta-to-json.git
+[submodule "projects/openprotocol"]
+	path = projects/openprotocol
+	url = https://github.com/ThoGos1/openprotocol.git
