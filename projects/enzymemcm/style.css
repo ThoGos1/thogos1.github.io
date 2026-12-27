@@ -1,0 +1,358 @@
+/* =====================================================================
+   Enzyme reaction mind map: styles
+
+   1. Colours (light and dark)      5. Map area and side panel
+   2. Page basics                   6. Shapes inside the map (SVG)
+   3. Buttons and form controls     7. Reaction database table
+   4. Legend and key
+   ===================================================================== */
+
+
+/* 1. Colours ---------------------------------------------------------
+   Every colour is a variable, so light and dark mode only differ here.
+   --nm / --na / --ni / --nc are the box fills for molecules, activated
+   molecules, intermediates and cofactor-bound reagents. */
+
+:root {
+  box-sizing: border-box;
+  color-scheme: light dark;
+
+  --bg: #ffffff;
+  --fg: #1a202c;
+  --mute: #5b6472;
+  --card: #f3f5f9;
+  --line: #d3d9e3;
+  --link: #2b6cb0;
+
+  --nm: #e3edfb;
+  --na: #ffeccf;
+  --ni: #eeeeee;
+  --nc: #d9f3e4;
+
+  /* keeps the page clear of phone notches and home bars */
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+/* Dark colours when the device prefers dark mode ... */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #12161d;
+    --fg: #e6e9ef;
+    --mute: #9aa4b2;
+    --card: #1b212b;
+    --line: #343d4c;
+    --link: #7fb2ee;
+
+    --nm: #1e3452;
+    --na: #4d3516;
+    --ni: #2b2e35;
+    --nc: #16412b;
+  }
+}
+
+/* ... and the same colours when a page sets data-theme="dark" by hand. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+
+  --bg: #12161d;
+  --fg: #e6e9ef;
+  --mute: #9aa4b2;
+  --card: #1b212b;
+  --line: #343d4c;
+  --link: #7fb2ee;
+
+  --nm: #1e3452;
+  --na: #4d3516;
+  --ni: #2b2e35;
+  --nc: #16412b;
+}
+
+
+/* 2. Page basics --------------------------------------------------- */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+header,
+section {
+  padding: 8px 14px;
+}
+
+h1 {
+  font-size: 18px;
+  margin: 0 0 6px;
+}
+
+h2 {
+  font-size: 15px;
+  margin: 14px 0 4px;
+}
+
+h3 {
+  font-size: 13px;
+  margin: 10px 0 2px;
+}
+
+a {
+  color: var(--link);
+  cursor: pointer;
+  text-decoration: underline;
+}
+
+ul,
+ol {
+  margin: 4px 0;
+  padding-left: 20px;
+}
+
+small,
+.mute {
+  color: var(--mute);
+}
+
+/* real subscripts (see ionize() in app.js) should not stretch the line */
+sub {
+  line-height: 0;
+}
+
+
+/* 3. Buttons and form controls ------------------------------------ */
+
+button,
+select,
+input {
+  font: inherit;
+  color: var(--fg);
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 3px 8px;
+}
+
+/* the active tab */
+button.on {
+  background: var(--fg);
+  color: var(--bg);
+}
+
+/* route finder row and the reaction-type legend */
+.bar,
+#legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 10px;
+  align-items: center;
+  margin-bottom: 6px;
+}
+
+
+/* 4. Legend and key ------------------------------------------------ */
+
+/* one clickable chip per reaction type: coloured bar, then the name */
+.chip {
+  cursor: pointer;
+  border-left: 10px solid;
+  padding-left: 7px;
+  border-radius: 4px;
+  font-size: 12px;
+}
+
+.chip.off {
+  opacity: 0.35;
+}
+
+/* the explanation list above the map, in two columns */
+.key {
+  columns: 2 340px;
+  list-style: none;
+  padding: 0;
+  margin: 4px 0 10px;
+  font-size: 12px;
+}
+
+.key li {
+  break-inside: avoid;
+  margin: 3px 0;
+}
+
+/* small coloured sample box in the key */
+.sw {
+  display: inline-block;
+  width: 20px;
+  height: 12px;
+  border: 2px solid #4a6fa5;
+  border-radius: 3px;
+  margin-right: 8px;
+  vertical-align: -2px;
+}
+
+/* pac-man sample in the key */
+.pm {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #f5c400;
+  border: 1px solid #444;
+  margin: 0 10px 0 4px;
+  vertical-align: -2px;
+}
+
+
+/* 5. Map area and side panel -------------------------------------- */
+
+.wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+/* the map scrolls inside this frame */
+.mapbox {
+  flex: 1 1 600px;
+  min-width: 0;
+  max-height: 88vh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+
+#svg {
+  display: block;
+  width: 100%;
+  min-width: 1700px;
+  height: auto;
+}
+
+/* details of the clicked molecule, reaction or route */
+#info {
+  flex: 1 1 280px;
+  max-width: 440px;
+  background: var(--card);
+  border-radius: 8px;
+  padding: 10px;
+  font-size: 13px;
+}
+
+
+/* 6. Shapes inside the map (SVG) ----------------------------------- */
+
+/* molecule boxes */
+.node {
+  cursor: pointer;
+}
+
+.node rect {
+  stroke-width: 1.5;
+}
+
+.node text {
+  fill: var(--fg);
+  text-anchor: middle;
+  pointer-events: none;
+}
+
+/* box kinds: k-m molecule, k-a activated, k-i intermediate,
+   k-e enzyme-bound intermediate, k-c cofactor-bound reagent */
+.k-m rect {
+  fill: var(--nm);
+  stroke: #4a6fa5;
+}
+
+.k-a rect {
+  fill: var(--na);
+  stroke: #e08a1e;
+  stroke-width: 3;
+}
+
+.k-i rect,
+.k-e rect {
+  fill: var(--ni);
+  stroke: #888888;
+  stroke-dasharray: 4 3;
+}
+
+.k-c rect {
+  fill: var(--nc);
+  stroke: #27ae60;
+  stroke-width: 3;
+}
+
+/* one group per reaction: arrows plus a coloured dot */
+.rx {
+  cursor: pointer;
+}
+
+.rx line {
+  stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.rx circle {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+
+/* text next to a reaction dot: .cl cofactor and note, .rl what leaves;
+   the background-coloured outline keeps it readable over arrows */
+.cl,
+.rl {
+  font-size: 10px;
+  pointer-events: none;
+  paint-order: stroke;
+  stroke: var(--bg);
+  stroke-width: 3px;
+}
+
+.cn {
+  fill: var(--mute);
+  font-style: italic;
+}
+
+.rl {
+  fill: var(--mute);
+  display: none;
+}
+
+/* the checkboxes above the map switch these labels on and off */
+.showrel .rl {
+  display: block;
+}
+
+.nocof .cl {
+  display: none;
+}
+
+/* everything that is not part of the current selection */
+.dim {
+  opacity: 0.12;
+}
+
+
+/* 7. Reaction database table --------------------------------------- */
+
+table {
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+th,
+td {
+  border: 1px solid var(--line);
+  padding: 4px 6px;
+  text-align: left;
+  vertical-align: top;
+}
+
+.scroll {
+  overflow-x: auto;
+}

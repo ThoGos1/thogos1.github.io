@@ -1,0 +1,73 @@
+# inclass01 1.2 ReLU sum is |x|
+ReLU(x):=max(x,0) => Lambda(x, Max(0, x))
+ReLU(-3)+ReLU(3) => 3
+# inclass01 1.6 neural network
+Phi(x1,x2):=-ReLU(2*x1-1)+2*ReLU(-x1+x2) => Lambda((x1, x2), 2*Max(0, -x1 + x2) - Max(0, 2*x1 - 1))
+Phi(0.5,1) => 1.00000000000000
+nextprime(13) => 17
+---
+# inclass01 lille 3 quadratic form
+A1:=<<11|-12>,<-12|4>> => Matrix([[11, -12], [-12, 4]])
+b1:=<-20,40> => Matrix([[-20], [40]])
+x:=<x1,x2> => Matrix([[x1], [x2]])
+expand(x.(A1.x)+b1.x-60) => 11*x1**2 - 24*x1*x2 - 20*x1 + 4*x2**2 + 40*x2 - 60
+---
+# inclass02 1 Jacobian, directional derivative
+f(x1,x2,x3):=x1^2 x2+2x3 => Lambda((x1, x2, x3), x1**2*x2 + 2*x3)
+g:=Gradient(f(x1,x2,x3),[x1,x2,x3]=[1,-1,3]) => Matrix([[-2], [1], [2]])
+dot(g,normalize(<1,1,1>)) => sqrt(3)/3
+subs(x1=-1,x2=3,x3=2,jacobian([x2*sin(x3),3x1 x2 ln(x3)],[x1,x2,x3])) => Matrix([[0, sin(2), 3*cos(2)], [9*log(2), -3*log(2), -9/2]])
+# inclass02 2 Jacobian of a ReLU network
+J:=jacobian(<<2|1>,<0|-2>,<-1|3>>.<max(0,x1-x2-1),max(0,x1+x2)>,[x1,x2])
+subs(x1=0,x2=2,J) => Matrix([[1, 1], [-2, -2], [3, 3]])
+# inclass02 6 chain rule
+h(u):=ln(9-u^2-u^6)
+h'(1) => -8/7
+---
+# inclass03 1 orthonormal basis
+paste: U:=<<1/3|2/3|2/3>,<2/3|1/3|-2/3>,<2/3|-2/3|1/3>>
+transpose(U).<1,2,3> => Matrix([[11/3], [-2/3], [1/3]])
+# inclass03 3L.2 orthogonal complement
+nullspace([[1,1,1,1],[-3I,-I,-I,-3I],[2,0,-2,4]])
+---
+# inclass04 4 spectral decomposition
+A:=<<-2|1|1>,<1|-2|-1>,<1|-1|-2>> => Matrix([[-2, 1, 1], [1, -2, -1], [1, -1, -2]])
+paste: Q:=<<sqrt(2)/2|sqrt(6)/6|-sqrt(3)/3>,<sqrt(2)/2|-sqrt(6)/6|sqrt(3)/3>,<0|sqrt(6)/3|sqrt(3)/3>>
+Q^T A Q => Matrix([[-1, 0, 0], [0, -1, 0], [0, 0, -4]])
+# inclass04 8 conic sections
+completesquare(4x^2+y^2+8x-6y+9) => 4*(x + 1)**2 + (y - 3)**2 - 4
+completesquare(x^2-y^2-4x-4y=4) => Eq((x - 2)**2 - (y + 2)**2, 4)
+---
+# inclass05 Taylor
+P3:=mtaylor(sqrt(2x-1),x=1,4) => x + (x - 1)**3/2 - (x - 1)**2/2
+subs(x=3/2,P3) => 23/16
+mtaylor(e^((x+1)y z),[x=0,y=0,z=0],3) => y*z + 1
+limit((ln(1+x)-x)/x^2,x=0) => -1/2
+Hessian(e^(x+x*y-2y),[x,y]=[0,0]) => Matrix([[1, -1], [-1, 4]])
+subs(x=2.9,y=4.2,mtaylor(sqrt(x^2+y^2),[x=3,y=4],3)) => 5.10400000000000
+---
+# inclass06 4, 6 and hjem2 4 stationary points
+f(x,y):=x*y*(2-x-y)+1
+solve(Gradient(f(x,y),[x,y])=<0,0>,[x,y]) => [(0, 0), (0, 2), (2/3, 2/3), (2, 0)]
+paste: eigenvals(Hessian(f(x,y),[x,y]=[2/3,2/3])) => {-2: 1, -2/3: 1}
+f(2/3,2/3) => 35/27
+h(t):=cos(t)^2-3sin(t)^2-3cos(t)*sin(t)
+simplify(maximum(h(t),t)) => 3/2
+limit(ln(1+x)/(1-sqrt(1+x)),x=0) => -2
+---
+# inclass07 4, 7 Riemann sums, improper integrals
+sum((2*(5k/30)+3)*5/30,k=1..30) => 245/6
+int(1/sqrt(x),x=1..oo) => oo
+# inclass08 2-6 plane and volume integrals
+paste: int(int(u^3*cos(2*v),u=0..a),v=-pi/4..pi/2) => a**4/8
+paste: int(int(1/(y^2+x),x=0..y^2/2),y=3/2..5/2) => -log(2) + log(3)
+int(int(int(x*y/z,x=1..2),y=1..2),z=1..2) => 9*log(2)/4
+# inclass09 line integrals, potentials, curves
+r(u):=<3u,4u>
+||r'(u)|| => 5
+int(<u^2-2u^3,u^4-2u^3>.<1,2u>,u=-1..1) => -14/15
+Curl(<x2*cos(x1*x2),x3+x1*cos(x1*x2),x2>,[x1,x2,x3]) => Matrix([[0], [0], [0]])
+limit(int(sqrt(1+1/u^2),u=epsilon..1),epsilon=0) => oo
+dsolve([x'(t)=0.125x(t)+0.375y(t),y'(t)=0.375x(t)+0.125y(t),x(0)=0,y(0)=-1])
+# closure09 4 divergence
+Divergence(<-8x,8,4z^3>,[x,y,z]) => 12*z**2 - 8

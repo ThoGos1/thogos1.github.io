@@ -1,0 +1,27 @@
+int(x^2,x=0..1)/3 => 1/9
+int(cos(x),x=0..Pi/2) => 1
+int(cos(x),x=-Pi/2..Pi/2) => 2
+1/3 <1,2,2> => Matrix([[1/3], [2/3], [2/3]])
+<<1/8|3/8>,<1|2>> => Matrix([[1/8, 3/8], [1, 2]])
+<1/2|x^2|1/3>
+N(sqrt(2),5) => 1.4142
+N(2+Pi)
+N(K-N)
+{2m|m in Integers}
+{x in Reals|x^2<4}
+B:=<<1|2>,<3|4>>
+RowOperation(B,[2,1],-3) => Matrix([[1, 2], [0, -2]])
+mapping_matrix(v->B.v,[<1,0>,<0,1>]) => Matrix([[1, 2], [3, 4]])
+map(x->x^2,[1,2,3]) => [1, 4, 9]
+map(x->x^2,<1,2>)
+p1:=plot(x^2,x=-1..1)
+display(p1,plot(x,x=-1..1),view=[-1..1,-1..1])
+display([p1,plot(2x-1,x=0..1)],title="tangent")
+x^(n+1)/2
+[x^2/2,1/x^2]
+a/b^2=c
+[<0,1/2>,<1/3,x^2>]
+solve([x+y=1/2,x-y=3/2],[x,y]) => {x: 1, y: -1/2}
+S.diag(1,2)
+f(x):=1/x^2
+f(1/2) => 4

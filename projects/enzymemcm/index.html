@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Enzyme reaction mind map</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+  <!-- Title and the three tabs -->
+  <header>
+    <h1>Enzyme reaction mind map</h1>
+    <div id="tabs">
+      <button data-t="map" class="on">Mind map</button>
+      <button data-t="db">Reaction database</button>
+      <button data-t="guide">Rules and flags</button>
+    </div>
+  </header>
+
+  <!-- Tab 1: the map, with route finder, legend and side panel (filled in by app.js) -->
+  <section id="map">
+    <div class="bar">
+      <span>From</span> <select id="from"></select>
+      <span>to</span> <select id="to"></select>
+      <button id="go">Find routes</button>
+      <label><input type="checkbox" id="cof" checked> cofactors</label>
+      <label><input type="checkbox" id="rel" checked> what leaves</label>
+    </div>
+    <div id="legend"></div>
+    <p class="mute">Click a molecule for what makes it and what it can become, or a coloured dot for the reaction.</p>
+    <ul class="key">
+      <li><span class="sw" style="background:var(--nm)"></span>Blue box: molecule</li>
+      <li><span class="sw" style="background:var(--na);border-color:#e08a1e"></span>Orange box: functionalized (activated) molecule</li>
+      <li><span class="sw" style="background:var(--nc);border-color:#27ae60"></span>Green box: cofactor-bound reagent</li>
+      <li><span class="sw" style="background:var(--ni);border:2px dashed #888"></span>Dashed box: reaction intermediate</li>
+      <li><span class="pm"></span>Pac-man: intermediate bound to the enzyme</li>
+      <li>Dashed line: co-substrate (make it first)</li>
+      <li>Two-headed arrow: reversible reaction</li>
+      <li>Dashed frame: island (no link to the rest) or semi-island (one link)</li>
+      <li>FAC₁, FAC₂, FAC₃: the fatty-acid chains (the C=O is drawn separately)</li>
+      <li><b>Bold</b> Ⓟ, CoA, biotin, tRNA, UDP, AA, Glu and Ser: the special groups</li>
+    </ul>
+    <div class="wrap">
+      <div class="mapbox"><svg id="svg" viewBox="0 0 1920 1420"></svg></div>
+      <aside id="info"></aside>
+    </div>
+  </section>
+
+  <!-- Tab 2: every reaction as a filterable table (built by app.js) -->
+  <section id="db" hidden>
+    <input id="q" placeholder="Filter reactions…">
+    <div class="scroll"><table id="tbl"></table></div>
+    <p class="mute">Rev.: ⇌ reversible, → effectively irreversible (general biochemistry), ? not stated in the notes. Page numbers refer to the PDF.</p>
+  </section>
+
+  <!-- Tab 3: why the functional groups matter, which parts are islands, and where the notes simplify -->
+  <section id="guide" hidden>
+    <h2>Functionalization: why it matters and how it is removed</h2>
+    <ul>
+      <li><b>Ⓟ (from ATP/GTP)</b>: makes –OH or –COO⁻ a good leaving group and lets electrons push far enough for elimination and decarboxylation (R22, R23). Leaves as Pi.</li>
+      <li><b>CoA–S (thioester)</b>: C=O becomes strongly δ+, the α-H becomes acidic, CoA–S⁻ leaves easily. A bare carboxylic acid cannot be reduced or condensed. Removed by hydrolysis (R15), C–C formation (R24–R27), reduction (R8) or O-acylation (R31).</li>
+      <li><b>UDP</b>: the whole UDP is needed, Ⓟ is not enough; only for glycosidic bonds (R33).</li>
+      <li><b>tRNA</b>: two steps, Ⓟ (R2) then tRNA (R3); leaves in R32.</li>
+      <li><b>CO₂–biotin</b>: the way to put –COO⁻ on an α-carbon (R28); charged with ATP (R5).</li>
+      <li><b>NAD(P)H / NAD(P)⁺</b> move hydride (H⁻): they reduce ketones, aldehydes and activated acids and oxidise alcohols, never C–C or C=C. <b>FAD</b> makes C=C next to a C=O (R12).</li>
+      <li>“Acidic residue takes H⁺” in the notes means a general base; the proton donor is a general acid (H–B).</li>
+    </ul>
+    <h2>Islands</h2>
+    <p>Sugars are a true island: UDP-sugar has no source and cleavage returns a free sugar (only a kinase on a sugar OH, R1, could bridge). Peptides are an island too: only amino acids (AA–COOH) enter the Ⓟ then tRNA route (R2, R3), the protease returns AA–COOH (R19), and nothing in the notes makes amino acids from other molecules. Triglycerides form a semi-island: they connect to the rest only via acyl-CoA, which fatty-acid synthesis (R26, R6, R13, R11) feeds.</p>
+    <h2>Accuracy flags</h2>
+    <ul>
+      <li>The notes call NAD(P)H “H⁺ addition”; chemically it is hydride transfer, and the proton comes from an acid on O.</li>
+      <li>R10: NAD(P)H does not reduce an isolated C=C; the real case is conjugated (R11).</li>
+      <li>R2: real aa-tRNA synthetases attack the α-Ⓟ of ATP (aminoacyl-AMP + PPi); the notes simplify. R32: the notes swap the ribosome’s amine and ester roles.</li>
+      <li>Bracketed species (enolate, carbocation, 5-bond tetrahedral C) are intermediates; no transition states are drawn, and the “TS” on p. 14 means cation stabilization.</li>
+      <li>R24: a free carboxylic acid α-C–H is barely acidic; in vivo malonyl or thioester carbanions do this.</li>
+      <li>p. 13 says an earlier note is “wrong” without saying which; R16–R19 use the covalent Glu/Ser then water mechanism.</li>
+      <li>Where a reaction only works on a specific R, it has its own box: a free carboxylic acid for R20, a β-phospho acid for R22, an allylic phosphate for R23, a thioester for R26 and R28.</li>
+      <li>Reversibility is rarely stated in the notes (⇌, →, ? follow general biochemistry). Enzymes are class names, not EC numbers.</li>
+    </ul>
+  </section>
+
+  <!-- Scripts: the order matters, each file uses the ones before it.
+       data.js        what is drawn: molecules, reactions, structures, islands
+       structures.js  draws skeletal structures from the text notation in data.js
+       mechanisms.js  electron-pushing arrows and numbered steps for each reaction
+       app.js         builds the map, the side panel, the route finder and the table -->
+  <script src="js/data.js"></script>
+  <script src="js/structures.js"></script>
+  <script src="js/mechanisms.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>

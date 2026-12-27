@@ -1,0 +1,63 @@
+assume(x>0)
+sqrt(x^2) => x
+assume(a,b,real)
+norm(<a,b>) => sqrt(a**2 + b**2)
+---
+p1:=plot3d(x^2+y^2,x=-1..1,y=-1..1)
+p2:=pointplot3d([[0,0,0],[1,1,2]])
+display(p1,p2)
+p1
+display(fieldplot([-y,x],x=-2..2,y=-2..2),plot([cos(t),sin(t),t=0..2Pi]),arrow([1,0],[0,1]))
+display(contourplot(x^2+y^2,x=-2..2,y=-2..2),gradplot(x^2+y^2,x=-2..2,y=-2..2))
+inequal(y>=x^2 and y<=x+2,x=-3..3,y=-1..5)
+implicitplot([x^2+y^2=4,y>x],x=-3..3,y=-3..3)
+plot3d([cos(t),sin(t),t],t=0..10)
+plot3d([x^2,[1/2,1/2,1]],x=-1..1,y=-1..1)
+display(plot3d(4-x^2-y^2,x=-2..2,y=-2..2),spacecurve([cos(t),sin(t),3],t=0..2Pi),arrow([0,0,4],[0,0,2]))
+s(v,w):=<v*cos(w),v*sin(w),v>
+plot3d(s(v,w),v=0..1,w=0..2Pi)
+---
+int(x,x=0..1)+int(x,x=0..2) => 5/2
+int(x^2,x=0..1)/3 => 1/9
+int(sin(3x-Pi/2),x)
+int(cos(x),x=0..Pi/2) => 1
+int(1,u=3/2..5/2) => 1
+<1,2>/3 => Matrix([[1/3], [2/3]])
+1/3 <1,2,2>
+<1/3,2/3,2/3> => Matrix([[1/3], [2/3], [2/3]])
+<<1/8|3/8>,<1|2>>
+[x/3,y/3] => [x/3, y/3]
+limit(1/x,x=0,right) => oo
+limit(1/x,x=0,left) => -oo
+limit(1/n,n=oo) => 0
+limit(6-4*2^(1-n),n=infinity) => 6
+N(sqrt(2),5) => 1.4142
+N(sqrt(2))
+maximum(x^2,x=0..3) => 9
+A:=<<2|1>,<1|2>>
+is_positive_definite(A) => True
+P,Lam:=diagonalize(A,normalize=true)
+P.Lam.P^(-1) => Matrix([[2, 1], [1, 2]])
+Q,R,V:=SVD(A)
+A.eye(2) => Matrix([[2, 1], [1, 2]])
+transpose(A).diag(1/2,1).A
+x^T.A.x
+A.A^T => Matrix([[5, 4], [4, 5]])
+1/A => Matrix([[2/3, -1/3], [-1/3, 2/3]])
+ip(f,g):=int(f*g,x=-1..1)
+ip(x,x) => 2/3
+GramSchmidt([1,x,x^2],inner=ip) => [1, x, x**2 - 1/3]
+f(x,y):=x^2+y^2-2x
+solve(Gradient(f(x,y),[x,y])=0,[x,y]) => {x: 1, y: 0}
+jacobian(f(x,y),[x,y])
+inner(<I,1>,<1,I>)
+approx(eigenvals(A))
+map(cos,<0,Pi>) => Matrix([[1], [-1]])
+minor(A,1,1) => 2
+r(u):=<cos(u),sin(u)>
+W:=<1,2>
+W.r'(u)
+v1:=<1,2>
+v2:=<3,4>
+det(<v1|v2>) => -2
+rank([v1,v2]) => 2

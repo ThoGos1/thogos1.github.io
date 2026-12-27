@@ -1,0 +1,88 @@
+# Logic: Nov23 Q1, May26 MC1, May24 1b, Dec26 1a
+simplify_logic(And(And(Not(Q),P),Not(Or(Not(P),Q)))) => P & ~Q
+simplify(Equivalent(Implies(Not(Or(P,Q)),P),Or(P,Q))) => True
+satisfiable(Not(Implies(And(Not(P),Q),Or(P,Q)))) => False
+Intersection(Union({0,1,2},{1,2,3}),{3,4,5}) => {3}
+Contains(-2,Intersection(Complement(Reals,Naturals),Integers)) => True
+---
+# Dec26 1b
+solveset(|x|=2|x-1|,x,Reals) => {2/3, 2}
+---
+# Complex numbers: E25 9, Dec26 2, May24 2, May25 2, May26 2
+z1:=-2+2I => -2 + 2*I
+z2:=4+5I => 4 + 5*I
+simplify(z2/z1) => 1/4 - 9*I/4
+abs(z1)*exp(I*arg(z1)) => -2 + 2*I
+polar(z1) => (2*sqrt(2))*exp(3*I*pi/4)
+expand((-1+I)^8) => 16
+solve(z^4=-4,z) => [-1 - I, -1 + I, 1 - I, 1 + I]
+solve(z^3=-I,z) => [I, -sqrt(3)/2 - I/2, sqrt(3)/2 - I/2]
+paste: w:=2*e^(I*Pi/6) => sqrt(3) + I
+Re(w) => sqrt(3)
+w^6 => -64
+---
+# Polynomials: E25 MC3, May26 MC3, Dec26 MC3, E24 2, E23 MC3, E24 MC2, Nov23 MC8
+rem(Z^3-2Z^2-Z+7,Z+1,Z) => 5
+quo(2Z^3+Z^2-12Z+9,2Z-3,Z) => Z**2 + 2*Z - 3
+roots(Z^4-9Z^2+4Z+12,Z) => {-1: 1, -3: 1, 2: 2}
+solve(2Z^3-2Z^2-8Z-12=0,Z) => [3, -1 - I, -1 + I]
+discriminant(3z^2-6z+6,z) => -36
+solve([(1+I)^2+a*(1+I)+b=0,(2I)^2+a*2I+b=0],[a,b]) => {a: -1 - 3*I, b: -2 + 2*I}
+q(Z):=k*(Z-2)^2*(Z-(1+I))*(Z-(1-I))
+solve(q(1)=7,k) => [7]
+expand(subs(q(Z),k,7)) => 7*Z**4 - 42*Z**3 + 98*Z**2 - 112*Z + 56
+---
+# Sums and recursion: E23 3, May24 3, Nov23 3, E25 MC7
+s(n):=sum(k/2,k=2..n) => Lambda(n, n**2/4 + n/4 - 1/2)
+s(4) => 9/2
+simplify(sum(1/((k-1)*k),k=2..n)) => (n - 1)/n
+rsolve(f(n)-2f(n-1)-2,f(n),{f(1):0}) => 2**n - 2
+code:
+def f(n):
+    if n==1: return 0
+    if n==2: return 1
+    return 2*f(n-1)+f(n-2)**2
+end
+f(5) => 14
+---
+# Linear systems: E25 10, Nov23 MC1, E25 12
+solve([3x1+2x2+x3=0,2x1+x2+x4=0,x3-x4=1],[x1,x2,x3,x4]) => {x1: 1 - x4, x2: x4 - 2, x3: x4 + 1}
+LinearSolve(<<0|1|1>,<1|-2|1>>,<1,4>) => Matrix([[6 - 3*t_3], [1 - t_3], [t_3]])
+rank(<<1|3|-3>,<1|2|-1>,<-1|-1|-1>,<2|1|4>>) => 2
+---
+# Determinant with a parameter: Nov23 MC3, Dec26 MC7
+solve(det(<<1|2|9>,<1|a|1>,<0|-1|a>>)=0,a) => [-2, 4]
+solve(det(<<1|0|0>,<k|2|k>,<1|k|8>>)=0,k) => [-4, 4]
+---
+# Matrix products: E24 MC7, May24 MC2, Nov23 MC2
+paste: A:=<<4|3|2|1>,<3|4|3|2>,<2|3|4|3>,<1|2|3|4>>
+paste: det((A^T+A^2).A^(-1)) => 161
+---
+A:=<<1|2>,<0|-2>>
+paste: A^(-1).<<4|-4>,<-4|6>> => Matrix([[0, 2], [2, -3]])
+---
+# Change of basis: E25 14, Dec26 4
+paste: Q:=<<1|1|0>,<1|2|0>,<0|0|1>>
+paste: L:=<<1|0|0>,<0|3|0>,<0|1|1>>
+paste: Q.L.Q^(-1) => Matrix([[-1, 2, 0], [-4, 5, 0], [-1, 1, 1]])
+---
+# Eigenvalues, diagonalisation, powers: Nov23 MC6, May26 5, E24 3, Nov23 5
+eigenvals(<<1|1|0>,<1|-1|1>,<0|0|1>>) => {1: 1, -sqrt(2): 1, sqrt(2): 1}
+<<1|1>,<0|2>>^n => Matrix([[1, 2**n - 1], [0, 2**n]])
+<<a|1>,<0|a>>^3 => Matrix([[a**3, 3*a**2], [0, a**3]])
+charpoly(<<1|0|0>,<4|0|1>,<3|0|8>>,Z) => Z**3 - 9*Z**2 + 8*Z
+---
+# Matrix equation: Dec26 6c
+A:=<<1|2>,<3|4>>
+X:=<<a|b>,<c|d>>
+paste: solve(X+A.X^T=<<4|4>,<8|8>>,[a,b,c,d]) => {a: 1, b: 1, c: 1, d: 1}
+---
+# Differential equations: Nov23 7, E23 MC4, May24 6, E23 6, E25 MC6
+dsolve(f''(t)-3f'(t)+2f(t)=2t) => Eq(f(t), C1*exp(t) + C2*exp(2*t) + t + 3/2)
+paste: dsolve(f'(t)=1/t*f(t)+t) => Eq(f(t), t*(C1 + t))
+dsolve([f1'(t)=2f1(t)+f2(t),f2'(t)=5f1(t)-2f2(t)]) => [Eq(f1(t), -C1*exp(-3*t)/5 + C2*exp(3*t)), Eq(f2(t), C1*exp(-3*t) + C2*exp(3*t))]
+dsolve({f1'(t)=-f1(t)+2f2(t),f2'(t)=-2f2(t),f1(0)=3,f2(0)=4}) => [Eq(f1(t), 11*exp(-t) - 8*exp(-2*t)), Eq(f2(t), 4*exp(-2*t))]
+---
+# May26 MC8
+paste: f(t):=e^t*cos(2*t)+3*e^t*sin(2*t)+5*t
+solve(f''(t)+a*f'(t)+b*f(t)=25t-10,[a,b]) => {a: -2, b: 5}

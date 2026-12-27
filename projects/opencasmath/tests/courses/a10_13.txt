@@ -1,0 +1,79 @@
+# Uge10LD 1
+paste: v_1:=<1,3,2> => Matrix([[1], [3], [2]])
+paste: v_2:=<1,-1,2> => Matrix([[1], [-1], [2]])
+paste: w:=<2,2,4> => Matrix([[2], [2], [4]])
+paste: LinearSolve(<v_1|v_2>,w) => Matrix([[1], [1]])
+solve(c_1*v_1+c_2*v_2 =w,[c_1 ,c_2 ]) => {c_1: 1, c_2: 1}
+---
+# Uge10LD 2
+paste: A:=<<1|2|1>,<2|4|0>,<3|6|0>> => Matrix([[1, 2, 1], [2, 4, 0], [3, 6, 0]])
+columnspace(A) => [Matrix([ [1], [2], [3]]), Matrix([ [1], [0], [0]])]
+---
+# Uge10LD 3
+paste: B:=<<1|2>,<0|0>,<2|1>> => Matrix([[1, 2], [0, 0], [2, 1]])
+paste: A:=<<a|b|c>,<d|k|f>> => Matrix([[a, b, c], [d, k, f]])
+paste: solve(A.B=<<0|0>,<0|0>>,[a,b,c,d,k,f]) => {a: 0, c: 0, d: 0, f: 0}
+paste: solve(A.B=<<3|3>,<3|3>>,[a,b,c,d,k,f]) => {a: 1, c: 1, d: 1, f: 1}
+---
+# Uge10LD 4, Uge10SD 8
+M(a,b,c,d):=<a+b+3c+d,3a-b+2c+4d,2a+2b+6c+2d> => Lambda((a, b, c, d), Matrix([ [      a + b + 3*c + d], [  3*a - b + 2*c + 4*d], [2*a + 2*b + 6*c + 2*d]]))
+paste: A:=<M(1,0,0,0)|M(0,1,0,0)|M(0,0,1,0)|M(0,0,0,1)> => Matrix([[1, 1, 3, 1], [3, -1, 2, 4], [2, 2, 6, 2]])
+rref(A) => (Matrix([ [1, 0, 5/4,  5/4], [0, 1, 7/4, -1/4], [0, 0,   0,    0]]), (0, 1))
+nullspace(A) => [Matrix([ [-5/4], [-7/4], [   1], [   0]]), Matrix([ [-5/4], [ 1/4], [   0], [   1]])]
+columnspace(A) => [Matrix([ [1], [3], [2]]), Matrix([ [ 1], [-1], [ 2]])]
+---
+# Uge10LD 5
+dsolve(f'(t)+f(t)=e^t) => Eq(f(t), C1*exp(-t) + exp(t)/2)
+dsolve(f'(t)+f(t)=t) => Eq(f(t), C1*exp(-t) + t - 1)
+---
+# Uge10SD 1
+f(x_1 ,x_2 ):=<x_1 -x_2 ,-x_1 +x_2 > => Lambda((x_1, x_2), Matrix([ [ x_1 - x_2], [-x_1 + x_2]]))
+expand(f(a*x_1+b*y_1 ,a*x_2+b*y_2 )-a*f(x_1 ,x_2 )-b*f(y_1 ,y_2 )) => Matrix([[0], [0]])
+---
+# Uge10SD 4
+paste: G:=<<1|2|1>,<2|3|2>,<2|1|1>> => Matrix([[1, 2, 1], [2, 3, 2], [2, 1, 1]])
+paste: LB:=<<1|1>,<1|-1>,<-3|-2>> => Matrix([[1, 1], [1, -1], [-3, -2]])
+paste: V:=<<1|3>,<2|7>> => Matrix([[1, 3], [2, 7]])
+G.LB => Matrix([[0, -3], [-1, -5], [0, -1]])
+G.LB.V^(-1) => Matrix([[6, -3], [3, -2], [2, -1]])
+---
+# Uge11LD 1, 3
+paste: A:=<<9|-6>,<8|-7>> => Matrix([[9, -6], [8, -7]])
+eigenvals(A) => {5: 1, -3: 1}
+diagonalize(A) => (Matrix([ [1, 3], [2, 2]]), Matrix([ [-3, 0], [ 0, 5]]))
+paste: B:=<<3|1|-2>,<1|3|1>,<0|0|2>> => Matrix([[3, 1, -2], [1, 3, 1], [0, 0, 2]])
+eigenvects(B) => [(2, 2, [Matrix([ [-1], [ 1], [ 0]])]), (4, 1, [Matrix([ [1], [1], [0]])])]
+---
+# Uge11LD 4
+paste: M:=<<3|0|0>,<0|1|-1>,<5|1|1>> => Matrix([[3, 0, 0], [0, 1, -1], [5, 1, 1]])
+paste: Q:=<<0|0|1>,<I|-I|-1>,<1|1|2>> => Matrix([[0, 0, 1], [I, -I, -1], [1, 1, 2]])
+simplify(Q^(-1) .M.Q) => Matrix([[1 + I, 0, 0], [0, 1 - I, 0], [0, 0, 3]])
+---
+# Uge11SD 2
+paste: A:=<<-5|10>,<1|4>> => Matrix([[-5, 10], [1, 4]])
+charpoly(A,Z) => Z**2 + Z - 30
+nullspace(A+6*eye(2)) => [Matrix([ [-10], [  1]])]
+---
+# EkstraUge11SD 1
+paste: A:=<<0|1>,<-6|5>> => Matrix([[0, 1], [-6, 5]])
+simplify(A^k) => Matrix([[3*2**k - 2*3**k, -2**k + 3**k], [6*2**k - 6*3**k, -2**(k + 1) + 3**(k + 1)]])
+---
+# Uge12LD 1, 3
+dsolve([f_1 '(t)=2f_1 (t)-5f_2 (t),f_2 '(t)=f_1 (t)-2f_2 (t),f_1 (Pi)=1,f_2 (Pi)=3]) => [Eq(f_1(t), 13*sin(t) - cos(t)), Eq(f_2(t), 5*sin(t) - 3*cos(t))]
+---
+# Uge12SD 2, 3, 4, 7, 9
+dsolve(f'(t)-3f(t)=t) => Eq(f(t), C1*exp(3*t) - t/3 - 1/9)
+dsolve([f'(t)=e^t *f(t),f(0)=1]) => Eq(f(t), exp(-1)*exp(exp(t)))
+dsolve([f_1 '(t)=f_1 (t)+8f_2 (t),f_2 '(t)=f_1 (t)-f_2 (t),f_1 (0)=0,f_2 (0)=3]) => [Eq(f_1(t), 8*sinh(3*t)), Eq(f_2(t), exp(3*t) + 2*exp(-3*t))]
+paste: dsolve([f_1'(t)=8*f_1(t)+5*f_2(t)+3,f_2'(t)=-10*f_1(t)-7*f_2(t)+1,f_1(0)=2/3,f_2(0)=1/3]) => [Eq(f_1(t), 4*exp(3*t) - 13/3 + exp(-2*t)), Eq(f_2(t), -4*exp(3*t) + 19/3 - 2*exp(-2*t))]
+paste: dsolve(f'(t)+f(t)/t=3*t) => Eq(f(t), (C1 + t**3)/t)
+---
+# Uge13SD 2, 3, 4, 6, 9
+dsolve(f''(t)+3f'(t)-4f(t)=0) => Eq(f(t), C1*exp(-4*t) + C2*exp(t))
+dsolve(f''(t)-6f'(t)+9f(t)=e^(2t)) => Eq(f(t), ((C1 + C2*t)*exp(t) + 1)*exp(2*t))
+dsolve(f''(t)+3f'(t)-4f(t)=e^t) => Eq(f(t), C2*exp(-4*t) + (C1 + t/5)*exp(t))
+dsolve([f''(t)+3f'(t)-4f(t)=0,f(0)=1,f'(0)=2]) => Eq(f(t), 6*exp(t)/5 - exp(-4*t)/5)
+expand((Z-(-1+2I))*(Z-(-1-2I))) => Z**2 + 2*Z + 5
+---
+# EkstraUge13SD 1
+wronskian([e^t,t*e^t],t) => exp(2*t)

@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenCADMath</title>
+<link rel="icon" href="favicon.png" type="image/png" sizes="64x64">
+<link rel="icon" href="favicon.svg" type="image/svg+xml" sizes="any">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="stylesheet" href="vendor/mathlive/mathlive-fonts.css">
+<link rel="stylesheet" href="vendor/mathlive/mathlive-static.css">
+<link rel="stylesheet" href="vendor/codemirror/codemirror.css">
+<link rel="stylesheet" href="css/app.css">
+<script src="vendor/codemirror/codemirror.js"></script>
+<script src="vendor/codemirror/python.js"></script>
+<script src="vendor/codemirror/matchbrackets.js"></script>
+<script src="vendor/codemirror/closebrackets.js"></script>
+<script src="vendor/codemirror/placeholder.js"></script>
+<script src="vendor/codemirror/comment.js"></script>
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<header id="bar">
+  <div id="band">
+    <img src="favicon.svg" width="38" height="38" alt="">
+    <strong>OpenCADMath</strong>
+    <button data-do="open" title="Open a worksheet: a .py file or a Jupyter notebook">Open</button>
+    <button data-do="save" title="Save as a Python file (Ctrl/⌘ S)">Save</button>
+    <button data-do="notebook" title="Export as a Jupyter notebook (.ipynb): sections become headings, text and math text Markdown, and the rest code with its results">Export to Jupyter</button>
+    <button data-do="print" title="Print or save as PDF">Print</button>
+    <span class="space"></span>
+    <button data-do="stop" id="stop" title="Stop the computation and restart Python" disabled>Stop</button>
+    <button data-do="runall" id="runall" title="Compute the whole worksheet from the top">Run all</button>
+  </div>
+  <div id="ribbon">
+    <div id="modes" role="group" aria-label="What you type">
+      <button data-mode="math" title="Type math (F5)">Math</button><button data-mode="mathtext" title="Type math that is only shown, not computed (Shift F5)">Math text</button><button data-mode="text" title="Type text (F5)">Text</button><button data-mode="code" title="Type Python">Code</button>
+    </div>
+    <div id="fmt" class="group" role="group" aria-label="Text formatting">
+      <select id="style" title="Paragraph style" aria-label="Paragraph style"><option value="div">Normal text</option><option value="h1">Heading 1</option><option value="h2">Heading 2</option><option value="h3">Heading 3</option></select>
+      <select id="size" title="Font size" aria-label="Font size"><option value="">Size</option><option>12</option><option>14</option><option>16</option><option>18</option><option>20</option><option>24</option><option>32</option></select>
+      <button class="icon" data-fmt="bold" title="Bold" aria-label="Bold"><b>B</b></button>
+      <button class="icon" data-fmt="italic" title="Italic" aria-label="Italic"><i>I</i></button>
+      <button class="icon" data-fmt="underline" title="Underline" aria-label="Underline"><u>U</u></button>
+      <button class="icon" data-fmt="strikeThrough" title="Strikethrough" aria-label="Strikethrough"><svg width="18" height="18" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><text x="9" y="14.300" text-anchor="middle">S</text><path d="M1.500 8.300h15v1.400h-15z"/></svg></button>
+      <button class="icon ink" data-color="foreColor" title="Text color" aria-label="Text color" aria-haspopup="true"><span>A</span></button>
+      <button class="icon ink" data-color="hiliteColor" title="Highlight" aria-label="Highlight" aria-haspopup="true"><svg width="16" height="15" viewBox="0 0 16 15" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round" aria-hidden="true"><path d="M10.500 1.200l4 4-6.300 6.300H5.500L4.200 10.200V7.500zM4.200 10.200l-2.700 2.800h3.200l.8-1.500M7.300 4.400l4 4"/></svg></button>
+      <button class="icon" data-fmt="insertUnorderedList" title="Bulleted list" aria-label="Bulleted list"><svg width="17" height="14" viewBox="0 0 17 14" fill="currentColor"><circle cx="2" cy="2" r="1.5"/><circle cx="2" cy="7" r="1.5"/><circle cx="2" cy="12" r="1.5"/><path d="M6 1.25h11v1.5H6zM6 6.25h11v1.5H6zM6 11.25h11v1.5H6z"/></svg></button>
+    </div>
+    <div class="group" role="group" aria-label="Insert">
+      <button data-mode="section" title="Insert a section heading that can be folded"><svg width="16" height="14" viewBox="0 0 16 14" fill="currentColor" aria-hidden="true"><path d="M.8 1h5.4L3.500 4.800z"/><path d="M8 1.600h8v2H8zM5 6.700h11v1.400H5zM5 10.400h8v1.400H5z"/></svg>Section</button>
+    </div>
+  </div>
+</header>
+<nav id="tabs" role="tablist" aria-label="Worksheets"></nav>
+<aside id="left" aria-label="Palettes"></aside>
+<main id="scroll"><article id="page"></article></main>
+<aside id="right" aria-label="Actions and functions">
+  <div id="actions"></div>
+  <section id="functions" aria-label="Functions"><h2>Functions</h2><input type="search" id="find" placeholder="Search, e.g. transpose" aria-label="Search functions" spellcheck="false" autocomplete="off"><div id="fnlist"></div></section>
+</aside>
+<section id="bottom" aria-label="Python">
+  <div id="grip" title="Drag to resize"></div>
+  <div class="bhead">
+    <button data-view="code" class="on">Python code</button><button data-view="console">Console</button>
+    <span class="space"></span>
+    <button data-do="copy">Copy</button><button data-do="python" id="pytoggle" title="Show or hide Python (Ctrl `)">Show</button>
+  </div>
+  <div id="codeview"></div>
+  <div id="console" hidden><div id="clog"></div><label id="cline"><span>&gt;&gt;&gt;</span><textarea rows="1" spellcheck="false" autocapitalize="off" aria-label="Python console input" placeholder="Python, using this worksheet’s names"></textarea></label></div>
+</section>
+<footer id="status"><span id="dot"></span><span id="state" role="status">Loading Python…</span><button id="again" data-do="again" title="Load Python again" hidden>Try again</button><a href="LICENSES.txt" target="_blank" rel="noopener">Licences</a></footer>
+<div id="toast" role="status" hidden></div>
+<div id="pop" hidden></div>
+<div id="colors" role="menu" hidden></div>
+<input type="file" id="pick" hidden multiple>
+</body>
+</html>

@@ -1,0 +1,71 @@
+# Uge1SD 3-4, 6: equivalence, simplification
+---
+simplify_logic(Equivalent(Not(And(P,Q)),Or(Not(P),Not(Q)))) => True
+simplify_logic(Equivalent(Implies(P,Q),Implies(Not(Q),Not(P)))) => True
+simplify_logic(And(Or(P,Q),Not(And(P,Q)))) => (P & ~Q) | (Q & ~P)
+# Uge1SD 9 (no integers b, c with discriminant 2)
+diophantine(b^2-4c-2) => set()
+# Uge1LD 2, 4: tautology
+simplify_logic(Implies(Implies(P,P),P)) => P
+simplify_logic(Implies(P,Implies(P,P))) => True
+simplify_logic(Or(Or(P,Q),And(Not(P),Not(Q)))) => True
+# Uge1LD 3, 5
+solve((x-2)^2=3^2,x) => [-1, 5]
+solveset(|x|=2x+1,x,Reals) => {-1/3}
+solveset(|2x+1|=|-5x+3|,x,Reals) => {2/7, 4/3}
+---
+# Uge2LD 3
+sum(k^2,k=1..4) => 30
+# Uge2SD 1 sets
+---
+A:={1,4,9,16,25} => {1, 4, 9, 16, 25}
+B:={1,3,5,7,9} => {1, 3, 5, 7, 9}
+Intersection(A,B) => {1, 9}
+Union(A,B) => {1, 3, 4, 5, 7, 9, 16, 25}
+Complement(A,B) => {4, 16, 25}
+len(Union(A,B)) => 8
+# Uge2SD 6-7, 9
+f(x):=2-x => Lambda(x, 2 - x)
+g(x):=2x+e^x => Lambda(x, 2*x + exp(x))
+seq(g(f(a)),a=0..2) => [4 + exp(2), 2 + E, 1]
+g(f(x)) => -2*x + exp(2 - x) + 4
+completesquare(2x^2-20x+57,x) => 2*(x - 5)**2 + 7
+solve(2x^2-20x+57=y,x) => [5 - sqrt(2*y - 14)/2, sqrt(2*y - 14)/2 + 5]
+# EkstraUge2
+solve(y=sinh(x),x) => [log(y - sqrt(y**2 + 1)), log(y + sqrt(y**2 + 1))]
+simplify(cosh(x)^2-sinh(x)^2) => 1
+# Uge3LD 1, 3, 4, 5
+---
+[rad(30),rad(60),rad(120),rad(135),rad(300)] => [pi/6, pi/3, 2*pi/3, 3*pi/4, 5*pi/3]
+arcsin(-sqrt(3)/2) => -pi/3
+solveset(cos(x)=1/2,x,Interval(-Pi,Pi)) => {-pi/3, pi/3}
+[|-1+I*sqrt(3)|,arg(-1+I*sqrt(3))] => [2, 2*pi/3]
+expand_complex(6e^(I*21Pi/4)) => -3*sqrt(2) - 3*sqrt(2)*I
+# Uge3SD 1, 7, 8
+[I^2,I^3,I^4,I^5,(-I)^2,(-I)^3,(-I)^4,(-I)^(-5)] => [-1, -I, 1, I, -1, I, 1, I]
+|2+3I| => sqrt(13)
+simplify((5+I)(1+9I)) => -4 + 46*I
+solve(|x-1+2I|<=3,x) => (x <= 1 + sqrt(5)) & (1 - sqrt(5) <= x)
+# Uge4LD 2, 5; Uge4SD 2, 4, 5, 7, 9
+---
+solve(z^3=-8I,z) => [2*I, -sqrt(3) - I, sqrt(3) - I]
+solveset((e^z)^4=1,z) => ImageSet(Lambda(_n, _n*I*pi/2), Integers)
+paste: solveset(e^z=2*I,z) => ImageSet(Lambda(_n, I*(2*_n*pi + pi/2) + log(2)), Integers)
+arg(e^(1-I)) => -1
+solve((2-I)Z+I=0,Z) => [1/5 - 2*I/5]
+solve((Z^2+2Z+5)(Z^2-4)=0,Z) => [-2, 2, -1 - 2*I, -1 + 2*I]
+expand((-1+sqrt(3)*I)^10) => -512 + 512*sqrt(3)*I
+# Uge5LD 2, 4, EkstraUge5LD
+sum(2k-1,k=1..n) => n**2
+2+2*sum(1/2^j,j=0..infinity) => 6
+factor(sum(k^2,k=1..n)) => n*(n + 1)*(2*n + 1)/6
+# Uge5SD 1, 2, 3, 6, 7, 8
+div(2Z^6-2,Z^2+Z+1,Z) => (2*Z**4 - 2*Z**3 + 2*Z - 2, 0)
+factor(Z^5+4Z^4+4Z^3+5Z^2+20Z+20) => (Z + 2)**2*(Z**3 + 5)
+p(Z):=Z^3+a*Z^2+b*Z+c => Lambda(Z, Z**3 + Z**2*a + Z*b + c)
+solve([p(10)=0,p(2)=0,p(3)=0],[a,b,c]) => {a: -15, b: 56, c: -60}
+quo(Z^2-Z-2I*Z-1+I,Z-1-I,Z) => Z - I
+factor(Z^3-Z^2-3Z+2,extension=sqrt(5)) => (Z - 2)*(Z + 1/2 + sqrt(5)/2)*(Z - sqrt(5)/2 + 1/2)
+expand((Z-I)(Z+I)(Z-2-I)(Z-2+I)) => Z**4 - 4*Z**3 + 6*Z**2 - 4*Z + 5
+# EkstraUge5SD 2
+solve([-a+c=7,d-b=-2,a+c=11,b+d=18],[a,b,c,d]) => {a: 2, b: 10, c: 9, d: 8}
