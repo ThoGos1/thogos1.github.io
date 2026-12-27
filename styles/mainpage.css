@@ -207,14 +207,14 @@
         overflow-wrap: anywhere; /* lets long links break */
     }
 
-    /* The panels get the same shape as the photos, so they are not cropped to thin strips */
+    /* The panels follow the width of the screen, so the photos are not cropped to thin strips */
     .panels {
         gap: 3px;
         height: auto;
     }
 
     .panel {
-        aspect-ratio: 3 / 4;
+        aspect-ratio: 1 / 2; /* just tall enough for all the text to fit on the pictures */
     }
 
     .panel figcaption {
@@ -225,17 +225,24 @@
         line-height: 1.25;
     }
 
-    /* The name stays on top of the pictures, the rest of the text goes below them */
+    /* Smaller text, so it does not cover too much of the pictures */
     .hero-text {
-        position: relative;
-        right: auto;
-        bottom: auto;
-        left: auto;
-        margin-top: -14vw;
-        padding: 0 var(--side-space) 20px;
+        bottom: 14px;
     }
 
     .hero-text h1 {
         font-size: 14vw;
+    }
+
+    .hero-text p {
+        margin-top: 6px;
+        font-size: 14px;
+        line-height: 1.4;
+    }
+
+    #pause-button {
+        margin-top: 8px;
+        padding: 4px 10px;
+        font-size: 13px;
     }
 }

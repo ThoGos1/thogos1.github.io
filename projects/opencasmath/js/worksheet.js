@@ -219,7 +219,7 @@ export function analyse(doc) {
 // The Python for one formula: the assignment, then what shows it
 function written(i, b, bare, symbols) {
   i.symbols.forEach(([py, n]) => symbols.set(py, n));
-  const show = v => b.digits ? `pprint(approx(${v}, ${b.digits}))` : `pprint(${v})`;
+  const show = v => b.format ? `pprint(number_format(${v}, '${b.format}'${b.format === 'scientific' ? `, ${b.digits || 6}` : ''}))` : b.digits ? `pprint(approx(${v}, ${b.digits}))` : `pprint(${v})`;
   return bare ? `\n${show(i.code)}` : `\n${i.code}${i.target && !i.isDef ? `\n${show(i.target)}` : ''}`;
 }
 const comment = s => s.split('\n').map(l => l ? `# ${l}` : '#').join('\n');
@@ -228,6 +228,9 @@ const comment = s => s.split('\n').map(l => l ? `# ${l}` : '#').join('\n');
 const looks = b => { const of = Object.fromEntries(Object.entries(b.looks?.of || {}).map(([n, l]) => [n, Object.fromEntries(Object.entries(l).filter(([, a]) => Object.keys(a).length))]).filter(([, l]) => Object.keys(l).length)); return Object.keys(of).length ? ` plots=${JSON.stringify(of).replace(/[\s%=]/g, encodeURIComponent)}` : ''; };
 // from, to and step of the slider below a line such as a := 5
 const readSlider = attrs => { const m = /\bslider=(-?[\d.]+),(-?[\d.]+),([\d.]+)/.exec(attrs)?.slice(1).map(Number); return m && m.every(Number.isFinite) && m[0] < m[1] && m[2] > 0 ? m : undefined; };
+// How the numbers of a result are written: 'scientific', or the code of a currency. The signs are in py/helpers.py
+export const CURRENCIES = { USD: '$ US dollar', EUR: '€ Euro', GBP: '£ Pound', JPY: '¥ Yen', CNY: 'CN¥ Yuan', KRW: '₩ Won', INR: '₹ Rupee', CHF: 'CHF Franc', DKK: 'kr Danish', NOK: 'kr Norwegian', SEK: 'kr Swedish' };
+const readFormat = attrs => { const f = /\bformat=(\w+)/.exec(attrs)?.[1]; return f === 'scientific' || Object.hasOwn(CURRENCIES, f ?? '') ? f : undefined; };
 const readLooks = attrs => { // only what belongs there: a file may have been changed by hand
   try {
     const pair = v => Array.isArray(v) && v.length === 2 && v.every(Number.isFinite), of = JSON.parse(decodeURIComponent(/\bplots=(\S+)/.exec(attrs)[1]));
@@ -246,7 +249,7 @@ export function toPython(doc, infos = analyse(doc), notebook = false) {
     const depth = b.type !== 'section' && b.depth < open ? ` depth=${b.depth}` : ''; open = inner(b); // written where a section ends
     if (b.type === 'section') s = `# @section@ level=${b.level}${b.collapsed ? ' collapsed' : ''}\n${comment(b.title)}`;
     else if (b.type === 'text' && i?.pieces) {
-      s = `# @text@${b.labels?.length ? ` labels=${b.labels}` : ''}${b.digits ? ` digits=${b.digits}` : ''}${b.basis === undefined ? '' : ` axes=${+b.basis}`}${depth}\n${comment(b.md)}`;
+      s = `# @text@${b.labels?.length ? ` labels=${b.labels}` : ''}${b.digits ? ` digits=${b.digits}` : ''}${b.format ? ` format=${b.format}` : ''}${b.basis === undefined ? '' : ` axes=${+b.basis}`}${depth}\n${comment(b.md)}`;
       for (const p of i.pieces) s += p.error ? `\n# (not translated: ${p.error})` : written(p, b, p.wantsLabel && !p.target, symbols);
     }
     else if (b.type === 'text') s = `# @text@${depth}\n${comment(b.md)}`;
@@ -254,7 +257,7 @@ export function toPython(doc, infos = analyse(doc), notebook = false) {
     else if (b.type === 'code') { s = `# @code@${looks(b)}${depth}\n${b.code.trimEnd()}`; i.symbols?.forEach(([py, n]) => symbols.set(py, n)); }
     else if (b.type === 'table') s = `# @table@${depth}\n${i.code}\nprint(${b.name})`;
     else {
-      const attrs = (b.label ? ` label=${b.label}` : '') + (b.digits ? ` digits=${b.digits}` : '') + (b.indent ? ` indent=${b.indent}` : '') + (b.basis === undefined ? '' : ` axes=${+b.basis}`) + (b.slider ? ` slider=${b.slider}` : '') + looks(b) + depth;
+      const attrs = (b.label ? ` label=${b.label}` : '') + (b.digits ? ` digits=${b.digits}` : '') + (b.format ? ` format=${b.format}` : '') + (b.indent ? ` indent=${b.indent}` : '') + (b.basis === undefined ? '' : ` axes=${+b.basis}`) + (b.slider ? ` slider=${b.slider}` : '') + looks(b) + depth;
       s = `# @math@${attrs}\n# $${b.latex.replace(/\s*\n\s*/g, ' ')}$`;
       if (i.error) s += `\n# (not translated: ${i.error})`;
       else if (i.group) { i.symbols.forEach(([py, n]) => symbols.set(py, n)); s += `\n${i.own}`; }
@@ -271,6 +274,7 @@ export function toPython(doc, infos = analyse(doc), notebook = false) {
   if (n.includes('Table')) setup.push('', helpers.table);
   for (const h of new Set(Object.values(HELPERS))) if (n.includes(h)) setup.push('', helpers[h]);
   if (/\bapprox\(/.test(strip(all))) setup.push('', helpers.approx);
+  if (/\bnumber_format\(/.test(strip(all))) setup.push('', helpers.format);
   if (!notebook && /\bdisplay\(/.test(strip(all))) setup.push('', helpers.display);
   if (symbols.size) setup.push(...(setup.length > 1 && setup.some(s => s.includes('\n')) ? [''] : []), `${[...symbols.keys()].join(', ')} = symbols(${[...symbols.values()].some(n => n.includes('\\')) ? 'r' : ''}'${[...symbols.values()].map(n => n.replace(/,/g, '\\,')).join(' ')}')`);
   if (notebook) return { parts, setup };
@@ -307,7 +311,7 @@ export function fromPython(text, fallbackTitle = 'worksheet') {
     else if (s.tag === 'code') add('code', { code: trim(s.lines), looks: readLooks(s.attrs) });
     else if (s.tag === 'text') {
       const labels = /labels=([\d,]+)/.exec(s.attrs)?.[1].split(',').map(Number), md = uncomment(head.filter(l => !l.startsWith('# (not translated: ')));
-      if (formulas(md).length) add('text', { md, labels, ran: true, digits: +/digits=(\d+)/.exec(s.attrs)?.[1] || undefined, basis: axes(s) }, s);
+      if (formulas(md).length) add('text', { md, labels, ran: true, digits: +/digits=(\d+)/.exec(s.attrs)?.[1] || undefined, format: readFormat(s.attrs), basis: axes(s) }, s);
       else { add('text', { md }); if (rest) add('code', { code: rest }); }
     }
     else if (s.tag === 'section') { add('section', { title: uncomment(head), level: +/level=(\d)/.exec(s.attrs)?.[1] || 1, collapsed: /\bcollapsed\b/.test(s.attrs) }); if (rest) add('code', { code: rest }); }
@@ -315,7 +319,7 @@ export function fromPython(text, fallbackTitle = 'worksheet') {
     else if (s.tag === 'math') {
       const latex = /^# \$(.*)\$\s*$/.exec(s.lines[0] || '')?.[1];
       if (latex === undefined) add('code', { code: trim(s.lines) });
-      else add('math', { latex, label: +/label=(\d+)/.exec(s.attrs)?.[1] || undefined, digits: +/digits=(\d+)/.exec(s.attrs)?.[1] || undefined, indent: +/indent=(\d+)/.exec(s.attrs)?.[1] || 0, basis: axes(s), slider: readSlider(s.attrs), looks: readLooks(s.attrs) }, s);
+      else add('math', { latex, label: +/label=(\d+)/.exec(s.attrs)?.[1] || undefined, digits: +/digits=(\d+)/.exec(s.attrs)?.[1] || undefined, format: readFormat(s.attrs), indent: +/indent=(\d+)/.exec(s.attrs)?.[1] || 0, basis: axes(s), slider: readSlider(s.attrs), looks: readLooks(s.attrs) }, s);
     } else if (s.tag === 'table') {
       const t = readTable(trim(s.lines)); t ? add('table', t) : add('code', { code: trim(s.lines) });
     }

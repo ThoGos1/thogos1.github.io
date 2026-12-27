@@ -1,4 +1,4 @@
-/* For projects.html and its three sub-pages */
+/* For projects/index.html and its three sub-pages */
 
 .projects {
     max-width: 1000px;
@@ -77,7 +77,7 @@
 }
 
 
-/* ---------- The three categories on projects.html ---------- */
+/* ---------- The three categories on projects/index.html ---------- */
 
 .categories {
     margin-top: 48px;

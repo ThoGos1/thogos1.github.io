@@ -1,6 +1,6 @@
 import { MathfieldElement, convertLatexToMarkup } from '../vendor/mathlive/mathlive.min.mjs';
 import { Kernel } from './kernel.js';
-import { formulas, newBlock, newDoc, analyse, toPython, fromPython, setHelpers, nextLabel, validName, nameToLatex, needs, uid, nest, outer, inner, indentLines, keyword, opens } from './worksheet.js';
+import { formulas, newBlock, newDoc, analyse, toPython, fromPython, setHelpers, nextLabel, CURRENCIES, validName, nameToLatex, needs, uid, nest, outer, inner, indentLines, keyword, opens } from './worksheet.js';
 import { flatPlot, spacePlot, lookOf, axesOf } from './plot.js';
 import { toHTML, toMarkdown, chip, esc, INK, MACROS } from './markdown.js';
 import { PALETTES, matrix } from './palettes.js';
@@ -272,7 +272,7 @@ async function runOne(d, b) {
       let r = null;
       for (const [k, p] of (i.pieces || [i]).entries()) { // a text can have several formulas
         if (p.error) { r = { ok: false }; addOutput(b, { type: 'error', text: titled(p.error) }); continue; }
-        r = await kernel.send('run', { doc: d.id, block: i.pieces ? `${b.id}:${k}` : b.id, code: p.code, mode: p.mode, target: p.target, symbols: p.symbols, needs: p.needs, digits: b.digits, shown_as: p.shownAs, factors: p.factors, axes: b.basis ?? !!p.axes, looks: b.looks?.of }, item => { if (i.pieces && item.value && /^r\d+$/.test(p.target)) item.name = p.target; addOutput(b, item); });
+        r = await kernel.send('run', { doc: d.id, block: i.pieces ? `${b.id}:${k}` : b.id, code: p.code, mode: p.mode, target: p.target, symbols: p.symbols, needs: p.needs, digits: b.digits, format: b.format, shown_as: p.shownAs, factors: p.factors, axes: b.basis ?? !!p.axes, looks: b.looks?.of }, item => { if (i.pieces && item.value && /^r\d+$/.test(p.target)) item.name = p.target; addOutput(b, item); });
       }
       b.info = r.ok ? r : null; b.ran = true; live.add(b.id);
     } catch (err) {
@@ -670,7 +670,7 @@ function mathInText(live = true) {
   });
   touched();
 }
-const sameLine = (b, type, props) => newBlock(type, { depth: b.depth, digits: b.digits, basis: b.basis, ran: b.ran, outputs: b.outputs, info: b.info, ...props });
+const sameLine = (b, type, props) => newBlock(type, { depth: b.depth, digits: b.digits, format: b.format, basis: b.basis, ran: b.ran, outputs: b.outputs, info: b.info, ...props });
 // Text on the same line as the math: the line becomes text with the formula in it, results and all
 function textAfterMath(b) {
   const f = views.get(b.id).field, first = f.position === 0 && f.selectionIsCollapsed, was = live.has(b.id) && b.ranSource === source(b);
@@ -1269,6 +1269,7 @@ async function act(b, build, type = 'math') { // insert a new line that works on
   insertAfter(b, n); setActive(n.id); views.get(n.id).root.scrollIntoView({ block: 'nearest' }); await run(n);
 }
 const call = (name, ...args) => `${word(name)}\\left(${args.join(',')}\\right)`;
+let currency = 'USD'; // the one that was chosen last
 function drawPanel() {
   const p = $('#actions'), b = active(); p.replaceChildren();
   const h = t => p.append(el('h2', { textContent: t })), row = (...k) => p.append(el('div', { className: 'row' }, ...k)), acts = (...k) => p.append(el('div', { className: 'acts' }, ...k));
@@ -1295,9 +1296,14 @@ function drawPanel() {
 
   if (b.type !== 'table') {
     h('Number format');
-    const digits = n => { b.digits = n; reformat(b); };
-    acts(btn('Exact', 'Show the exact result', () => digits(undefined), b.digits ? '' : 'on'), btn('Decimal', 'Show decimals', () => digits(b.digits || 10), b.digits ? 'on' : ''));
-    if (b.digits) { const n = field(b.digits, 'Number of digits', '46px'); n.onchange = () => digits(Math.max(1, Math.min(1000, parseInt(n.value) || 10))); row(btn('−', 'Fewer digits', () => digits(Math.max(1, b.digits - 1))), n, btn('+', 'More digits', () => digits(Math.min(1000, b.digits + 1))), 'digits'); }
+    const set = (format, digits) => { b.format = format; b.digits = digits; reformat(b); }, digits = n => set(b.format, Math.max(1, Math.min(1000, n)));
+    const money = b.format && b.format !== 'scientific', on = yes => yes ? 'on' : '';
+    acts(btn('Normal', 'Show the exact result', () => set(), on(!b.format && !b.digits)), btn('Decimal', 'Show decimals', () => set(undefined, b.digits || 10), on(!b.format && b.digits)),
+      btn('Scientific', 'Show numbers with a power of ten, such as 1.5 · 10³', () => set('scientific', b.digits || 6), on(b.format === 'scientific')), btn('Currency', 'Show numbers as money, such as $1,500.00', () => set(money ? b.format : currency), on(money)));
+    if (money) {
+      const s = el('select', { ariaLabel: 'Currency', title: 'Currency' }, ...Object.entries(CURRENCIES).map(([value, name]) => el('option', { value, textContent: name })));
+      s.value = b.format; s.onchange = () => { currency = s.value; set(currency); }; row(s);
+    } else if (b.digits) { const n = field(b.digits, 'Number of digits', '46px'); n.onchange = () => digits(parseInt(n.value) || 10); row(btn('−', 'Fewer digits', () => digits(b.digits - 1)), n, btn('+', 'More digits', () => digits(b.digits + 1)), 'digits'); }
   }
   if (b.type === 'table') {
     h(`Table ${b.name}`); if (f?.shape) note(`${f.shape[0]} rows × ${f.shape[1]} columns. ${b.name}[3, 4] is row 3, column 4, counting from 0.`);
@@ -1321,7 +1327,7 @@ function drawPanel() {
   const V = s => nameToLatex(s.value).trim(), val = i => i.value.trim().replace(/\binfinity\b|\boo\b/g, '\\infty').replace(/\bpi\b/g, '\\pi') || '0';
   const expr = ['expression', 'function'].includes(f.kind);
   if (f.units) {
-    const fit = f.units.fit, to = field('', 'Convert to this unit', '88px'), go = u => { if (!UNIT.test(u)) return to.focus(); const d = b.digits; act(b, r => call('convert', r, unitLatex(u))).then(() => { const n = active(); if (d && n && n !== b) { n.digits = d; reformat(n); } }); };
+    const fit = f.units.fit, to = field('', 'Convert to this unit', '88px'), go = u => { if (!UNIT.test(u)) return to.focus(); const d = b.digits, format = b.format; act(b, r => call('convert', r, unitLatex(u))).then(() => { const n = active(); if ((d || format) && n && n !== b) { n.digits = d; n.format = format; reformat(n); } }); };
     h('Units'); if (f.units.kind) note(`This is ${f.units.kind}.`);
     if (fit.length) acts(...fit.slice(0, 12).map(u => btn(u, `Convert to ${u}`, () => go(u), 'unit')));
     to.placeholder = 'other unit'; to.onkeydown = e => { if (e.key === 'Enter') go(to.value.trim()); }; row('to', to, btn('Convert', 'Convert to the unit you wrote', () => go(to.value.trim())));
@@ -1370,11 +1376,11 @@ function drawPanel() {
   acts(...(result ? [btn('LaTeX', 'Copy the result as LaTeX', () => copy(result.latex))] : []), btn('Python', 'Copy this line as Python', () => copy(infos.get(b.id).code)));
   if (infos.get(b.id).target) p.append(el('p', { className: 'note' }, 'In Python and other lines this is ', el('code', { textContent: infos.get(b.id).target })));
 }
-async function reformat(b) { // same value, different number of digits
+async function reformat(b) { // same value, other digits or another number format
   const i = infos.get(b.id), at = b.outputs.findIndex(o => o.value);
   drawPanel(); touched();
   if (!live.has(b.id) || i.pieces) return run(b);
-  const item = await kernel.send('rerender', { doc: doc.id, block: b.id, digits: b.digits, shown_as: i.shownAs, axes: b.basis ?? !!i.axes }).catch(() => null);
+  const item = await kernel.send('rerender', { doc: doc.id, block: b.id, digits: b.digits, format: b.format, shown_as: i.shownAs, axes: b.basis ?? !!i.axes }).catch(() => null);
   if (item && at >= 0) { b.outputs[at] = item; drawOutputs(b); refresh(); }
 }
 const copy = s => navigator.clipboard.writeText(s).then(() => toast('Copied.'), () => toast('The browser blocked copying.'));

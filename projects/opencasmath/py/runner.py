@@ -5,6 +5,7 @@ os.environ['MPLBACKEND'] = 'AGG'
 import sympy
 from sympy import Basic, MatrixBase, latex
 from sympy.printing.latex import LatexPrinter, tex_greek_dictionary
+from sympy.printing.str import StrPrinter
 
 # Greek letters that look like Latin ones stay Greek, so that a copied result means the same
 for _letter in 'Alpha Beta Epsilon Zeta Eta Iota Kappa Mu Nu Omicron Rho Tau Chi omicron'.split():
@@ -12,6 +13,7 @@ for _letter in 'Alpha Beta Epsilon Zeta Eta Iota Kappa Mu Nu Omicron Rho Tau Chi
 
 warnings.filterwarnings('ignore', message='.*non-interactive.*')
 _base, _spaces, _values, _helpers = {}, {}, {}, {}
+_format = {}          # what shows numbers in a format, apart from the names of the worksheet
 _steps = {}           # (doc, block) -> how the units of that result cancelled: LaTeX before and after the value
 _drawn = {}           # doc -> names given to a plot, which leaves nothing behind but the picture
 _given = {}           # doc -> names that were there without the user giving them a value
@@ -27,6 +29,8 @@ def set_helpers(source):
         name, body = part.split('\n', 1)
         _helpers[name.strip()] = body
     exec(_helpers['approx'], _base)
+    _format.update(_base)
+    exec(_helpers['format'], _format)
 
 
 def space(doc):
@@ -128,8 +132,21 @@ def _tex(v, base=LatexPrinter):
     return type('_Printer', (_Constants, base), {})({'ln_notation': True, 'inv_trig_style': 'full'}).doprint(v)
 
 
-def _on_axes(v):
+def _printer(base, style, digits):
+    return _format['_formatted'](base, style, digits or 6) if style else base
+
+
+def _text(v, style=None, digits=None):
+    """A value as Python, which is what copying it gives. Money is a plain number there"""
+    units = _units and _with_units(v)
+    if style:
+        return _format['_formatted'](_units['_UnitText'] if units else StrPrinter, style, digits or 6, 'plain')().doprint(v)
+    return _units['unit_text'](v) if units else str(v)
+
+
+def _on_axes(v, style=None, digits=None):
     """A vector as a e_x + b e_y + c e_z, and as Python"""
+    plain = _printer(LatexPrinter, style, digits)
     parts, code = [], []
     for k, axis in enumerate('xyz'):
         row = list(v.row(k))
@@ -137,11 +154,11 @@ def _on_axes(v):
             continue
         if len(row) == 1:
             x = row[0]
-            tex, text = _tex(x, _units['_UnitLatex'] if _units and _with_units(x) else LatexPrinter), str(x) if not (_units and _with_units(x)) else _units['unit_text'](x)
+            tex, text = _tex(x, _printer(_units['_UnitLatex'], style, digits) if _units and _with_units(x) else plain), _text(x, style, digits)
             tex = '' if x == 1 else '-' if x == -1 else rf'\left({tex}\right)' if x.is_Add else tex
             text = '' if x == 1 else '-' if x == -1 else f'({text})*' if x.is_Add else f'{text}*'
         else:
-            tex, text = rf'\left({", ".join(_tex(x) for x in row)}\right)', f'({", ".join(map(str, row))})*'
+            tex, text = rf'\left({", ".join(_tex(x, plain) for x in row)}\right)', f'({", ".join(_text(x, style, digits) for x in row)})*'
         parts.append(rf'{tex}\,\mathbf{{e}}_{{{axis}}}')
         code.append(f'{text}e{axis}')
     if not parts:
@@ -217,13 +234,15 @@ def table_item(df, limit=200):
             'shape': list(df.shape), 'ranged': type(df.index).__name__ == 'RangeIndex'}
 
 
-def render(v, digits=None, axes=False):
+def render(v, digits=None, axes=False, style=None):
     """One output item for a value, or None when there is nothing to show."""
     if v is None:
         return None
     if _is_plot(v) or isinstance(v, (list, tuple)) and v and _is_plot(v[0]):
         return None
     if hasattr(v, 'iloc') and hasattr(v, 'index'):
+        if style and hasattr(v, 'columns'):
+            return table_item(_format['number_format'](v, style, digits or 6))
         return table_item(_base['approx'](v, digits) if digits and hasattr(v, 'columns') else v)
     if isinstance(v, str):
         return {'type': 'text', 'text': v + '\n'}
@@ -231,19 +250,21 @@ def render(v, digits=None, axes=False):
         v = sympy.Matrix(v.tolist()) if v.ndim == 2 else v.tolist()
     if _simple(v):
         v = _plain(v)
-        if digits:
+        if style:
+            v = _format['NumberFormat'](v, style, digits or 6).value
+        elif digits:
             v = _base['approx'](v, digits)
         units = _units and 'unit_latex' in _units and _with_units(v)
         try:
-            if isinstance(v, (bool, float, complex)) and not digits:
+            if isinstance(v, (bool, float, complex)) and not digits and not style:
                 tex = rf'\mathrm{{{v}}}' if isinstance(v, bool) else _tex(sympy.sympify(v))
             else:
-                tex = _tex(v, _units['_UnitLatex'] if units else LatexPrinter)
+                tex = _tex(v, _printer(_units['_UnitLatex'] if units else LatexPrinter, style, digits))
             if axes and isinstance(v, MatrixBase) and v.rows == 3 and v.cols <= 6:
-                tex, plain = _on_axes(v)
+                tex, plain = _on_axes(v, style, digits)
                 return {'type': 'math', 'latex': tex, 'text': plain, 'axes': True}
             if len(tex) <= MAX_LATEX:
-                plain = _units['unit_text'](v) if units else str(v)
+                plain = _text(v, style, digits)
                 return {'type': 'math', 'latex': tex, **({'text': plain} if len(plain) <= MAX_LATEX else {})}  # text: what copying it gives
         except Exception:
             pass
@@ -475,10 +496,10 @@ def run(request, emit):
             except Exception:
                 pass
         if q.get('show', True):
-            item = render(value, q.get('digits'), q.get('axes'))
+            item = render(value, q.get('digits'), q.get('axes'), q.get('format'))
             if item:
                 item['value'] = True
-                _dress(item, q['doc'], q['block'], value, q.get('shown_as'), q.get('digits'))
+                _dress(item, q['doc'], q['block'], value, q.get('shown_as'), q.get('digits'), q.get('format'))
                 _send(item)
         if facts:
             _send(_told(facts))
@@ -513,7 +534,7 @@ def _crossing(factors, ns):
         _emit = emit
 
 
-def _dress(item, doc, block, value, name, digits):
+def _dress(item, doc, block, value, name, digits, style=None):
     """name = 60·2 km·h/h = the value"""
     if item['type'] != 'math':
         return
@@ -523,24 +544,24 @@ def _dress(item, doc, block, value, name, digits):
     if steps:
         item['latex'] = f'{steps[0]} = {item["latex"]}{steps[1]}'
     if name:
-        item['latex'] = _named(name, value, item['latex'], digits)
+        item['latex'] = _named(name, value, item['latex'], digits, style)
 
 
-def _named(name, value, tex, digits):
+def _named(name, value, tex, digits, style=None):
     if isinstance(value, sympy.Lambda):
-        body = _base['approx'](value.expr, digits) if digits else value.expr
+        body = _format['NumberFormat'](value.expr, style, digits or 6).value if style else _base['approx'](value.expr, digits) if digits else value.expr
         args = ', '.join(_tex(a) for a in value.variables)
-        return rf'{name}\left({args}\right) = {_tex(body, _units['_UnitLatex'] if _units and _with_units(body) else LatexPrinter)}'
+        return rf'{name}\left({args}\right) = {_tex(body, _printer(_units['_UnitLatex'] if _units and _with_units(body) else LatexPrinter, style, digits))}'
     return f'{name} = {tex}'
 
 
-def rerender(doc, block, digits, shown_as, axes=False):
-    """Show a stored value again with more or fewer digits, without recomputing it."""
+def rerender(doc, block, digits, shown_as, axes=False, style=None):
+    """Show a stored value again with more or fewer digits or in another format, without recomputing it."""
     if (doc, block) not in _values:
         return 'null'
     value = _values[doc, block]
-    item = render(value, digits, axes)
+    item = render(value, digits, axes, style)
     if item:
         item['value'] = True
-        _dress(item, doc, block, value, shown_as, digits)
+        _dress(item, doc, block, value, shown_as, digits, style)
     return json.dumps(item)

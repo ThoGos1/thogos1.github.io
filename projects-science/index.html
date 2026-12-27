@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Science &amp; Lab Tools | Thomas Gosvig</title>
+        <meta name="description" content="Science &amp; Lab Tools projects by Thomas Gosvig.">
+
+        <link rel="icon" href="/goth.png" type="image/png">
+        <link rel="stylesheet" href="/styles/style.css">
+        <link rel="stylesheet" href="/styles/projects.css">
+    </head>
+
+
+    <body data-page="projects">
+        <div id="header"></div>
+
+
+        <main class="projects">
+
+            <nav class="sub-menu" aria-label="Project categories">
+                <a href="/projects/">All projects</a>
+                <a href="/projects-protein/">Protein Science</a>
+                <a href="/projects-science/" class="is-current" aria-current="page">Science &amp; Lab Tools</a>
+                <a href="/projects-other/">Other</a>
+            </nav>
+
+            <h1>Science &amp; Lab Tools</h1>
+            <p class="lead">Open tools for the lab and for calculations, running in the browser.</p>
+
+
+            <!-- To add a project, copy a whole <article class="project"> ... </article>.
+                 Put the picture in images/projects/ and write the link in href="".
+                 target="_blank" is what makes the link open in a new tab. -->
+
+            <article class="project">
+                <img src="/images/projects/open-protocol-kit.png" alt="Screenshot of a protocol open in OpenProtocolKit">
+                <div>
+                    <h2>OpenProtocolKit</h2>
+                    <p>An editor for lab protocols that runs in the browser. Tables can calculate with formulas, and protocols can be exported as JSON, Markdown or plain text, or printed.</p>
+                    <a href="/projects/openprotocol/" target="_blank" rel="noopener">Open project ↗</a>
+                </div>
+            </article>
+
+            <article class="project">
+                <img src="/images/projects/opencadmath.png" alt="Screenshot of a worksheet in OpenCADMath">
+                <div>
+                    <h2>OpenCADMath</h2>
+                    <p>A math worksheet in the browser, with typeset, editable math. SymPy does the calculations, and every worksheet is saved as an ordinary Python file.</p>
+                    <a href="/projects/opencasmath/" target="_blank" rel="noopener">Open project ↗</a>
+                </div>
+            </article>
+
+            <article class="project">
+                <img src="/images/projects/fasta-to-alphafold.png" alt="Screenshot of the FASTA to AlphaFold3 JSON converter">
+                <div>
+                    <h2>FASTA to AlphaFold3 JSON</h2>
+                    <p>Converts a FASTA file with many protein sequences into a job file for AlphaFold Server. Ligands, ions, DNA and RNA can be added to every job, and nothing is uploaded.</p>
+                    <a href="/projects/AFjsontofasta/" target="_blank" rel="noopener">Open project ↗</a>
+                </div>
+            </article>
+
+            <article class="project">
+                <img src="/images/projects/alphafold-server-helper.png" alt="Screenshot of the contents and scores that AlphaFold Server Helper adds to the job list">
+                <div>
+                    <h2>AlphaFold Server Helper</h2>
+                    <p>A userscript for Safari and Chrome that adds missing features to AlphaFold Server. It starts saved jobs one after another, shows scores and contents in the job list, and lists AlphaFold's metrics on each results page.</p>
+                    <a href="https://github.com/ThoGos1/AF3extension" target="_blank" rel="noopener">View on GitHub ↗</a>
+                </div>
+            </article>
+
+            <article class="project">
+                <img src="/images/projects/enzyme-map.png" alt="Screenshot of a route highlighted in the enzyme reaction mind map">
+                <div>
+                    <h2>Enzyme Reaction Mind Map</h2>
+                    <p>An interactive map of enzyme-catalysed reactions. Pick a start and a target molecule to see the possible routes, or click a reaction for its details.</p>
+                    <a href="/projects/enzymemcm/" target="_blank" rel="noopener">Open project ↗</a>
+                </div>
+            </article>
+
+        </main>
+
+
+        <div id="footer"></div>
+
+        <script src="/head.js"></script>
+    </body>
+</html>

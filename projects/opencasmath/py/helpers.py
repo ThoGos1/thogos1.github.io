@@ -42,6 +42,91 @@ def approx(value, digits=10):
     except Exception:
         return value
 
+# --- format
+from sympy.printing.latex import LatexPrinter
+from sympy.printing.precedence import PRECEDENCE
+from sympy.printing.str import StrPrinter
+
+# code -> (sign, decimals)
+CURRENCIES = {'USD': ('$', 2), 'EUR': ('€', 2), 'GBP': ('£', 2), 'JPY': ('¥', 0), 'CNY': ('CN¥', 2), 'KRW': ('₩', 0), 'INR': ('₹', 2), 'CHF': ('CHF', 2), 'DKK': ('kr', 2), 'NOK': ('kr', 2), 'SEK': ('kr', 2)}
+
+def _written(x, style, digits=6, form='text'):
+    """A number as text, as LaTeX, or as 'plain' text that can be calculated with"""
+    from decimal import Context, Decimal, ROUND_HALF_UP
+    context, d = Context(prec=2000, rounding=ROUND_HALF_UP), Decimal(str(x))
+    if not d.is_finite():
+        return str(x)
+    if style == 'scientific':
+        if d == 0:
+            return '0'
+        number, power = f'{Context(prec=digits, rounding=ROUND_HALF_UP).plus(d):.{digits - 1}E}'.split('E')
+        return rf'{number} \cdot 10^{{{int(power)}}}' if form == 'latex' else f'{number}e{int(power):+d}'
+    sign, places = CURRENCIES[style]
+    if d.adjusted() > 60:
+        return _written(x, 'scientific', 6, form)
+    d = d.quantize(Decimal(1).scaleb(-12), context=context)  # 1.005 is stored as 1.00499999999999989…
+    d = d.quantize(Decimal(1).scaleb(-places), context=context)
+    if form == 'plain':
+        return f'{abs(d) if d == 0 else d:f}'
+    minus, number, space = '-' if d < 0 else '', f'{abs(d):,f}', ' '
+    after, apart = sign == 'kr', sign == 'CHF'
+    if form == 'latex':
+        number, sign, space = number.replace(',', '{,}'), r'\$' if sign == '$' else rf'\text{{{sign}}}', r'\,'
+    return f'{minus}{number}{space}{sign}' if after else f'{minus}{sign}{space if apart else ""}{number}'
+
+class _FormattedLatex:
+    def _print_Float(self, x):
+        return _written(x, self.style, self.digits, 'latex')
+    _print_Zero = _print_Float
+    def parenthesize(self, item, level, *args, **kwargs):
+        tex = super().parenthesize(item, level, *args, **kwargs)
+        return rf'\left({tex}\right)' if isinstance(item, Float) and item >= 0 and level >= PRECEDENCE['Pow'] else tex
+
+class _FormattedText:
+    def _print_Float(self, x):
+        return _written(x, self.style, self.digits, self.form)
+    _print_Zero = _print_Float
+
+def _formatted(printer, style, digits, form='text'):
+    """This printer, but with its numbers in a format"""
+    mixin = _FormattedLatex if issubclass(printer, LatexPrinter) else _FormattedText
+    return type('_Formatted', (mixin, printer), {'style': style, 'digits': digits, 'form': form})
+
+def _to_format(value, precision):
+    """Decimals for every number. Those in an exponent keep their usual look: x^0.5, not x^$0.50"""
+    if isinstance(value, dict):
+        return {_to_format(k, precision): _to_format(v, precision) for k, v in value.items()}
+    if isinstance(value, (list, tuple, set)):
+        return type(value)(_to_format(v, precision) for v in value)
+    if isinstance(value, (bool, str)):
+        return value
+    try:
+        value = N(value, precision)
+        if value.has(Float):
+            usual = lambda f: Symbol(f'{abs(float(f)):.6g}') * (-1 if f < 0 else 1)
+            power = lambda e: isinstance(e, (Pow, exp)) and e.exp.has(Float)
+            value = value.replace(power, lambda e: e.func(*e.args[:-1], e.args[-1].xreplace({f: usual(f) for f in e.args[-1].atoms(Float)})))
+    except Exception:
+        pass
+    return value
+
+class NumberFormat:
+    """A value that shows its numbers in a format"""
+    def __init__(self, value, style, digits):
+        self.style, self.digits = style, digits
+        self.value = _to_format(value, digits + 10 if style == 'scientific' else 40)
+    def __repr__(self):
+        return _formatted(StrPrinter, self.style, self.digits)().doprint(self.value)
+    def _latex(self, printer=None):
+        return _formatted(type(printer) if isinstance(printer, LatexPrinter) else LatexPrinter, self.style, self.digits)().doprint(self.value)
+
+def number_format(value, style='scientific', digits=6):
+    """Show numbers as 1.23e+5 (style 'scientific') or as money (style 'USD', 'EUR', 'KRW', ...)."""
+    if hasattr(value, 'columns') and hasattr(value, 'iloc'):  # a table
+        number = lambda x: hasattr(x, '__float__') and not isinstance(x, (bool, str)) and type(x).__name__ != 'bool' and x == x and (not hasattr(x, 'is_number') or x.is_number)
+        return value.apply(lambda column: column.astype(object).map(lambda x: _written(N(x, 40) if hasattr(x, 'is_number') else x, style, digits) if number(x) else x))
+    return NumberFormat(value, style, digits)
+
 # --- orthogonalize
 def orthogonalize(vectors, inner, normalized=False):
     """Gram-Schmidt with an inner product of your own, such as an integral for polynomials."""

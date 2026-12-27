@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+        <meta charset="utf-8">
+        <meta name="viewport" content="width=device-width, initial-scale=1">
+        <title>Page not found | Thomas Gosvig</title>
+        <script>
+            // The pages used to end in .html: /projects.html is now /projects/
+            if (location.pathname.endsWith(".html")) {
+                location.replace(location.pathname.slice(0, -5) + "/" + location.search + location.hash);
+            }
+        </script>
+        <link rel="icon" href="/goth.png" type="image/png">
+        <link rel="stylesheet" href="/styles/style.css">
+        <link rel="stylesheet" href="/styles/projects.css">
+    </head>
+
+
+    <body>
+        <div id="header"></div>
+
+
+        <main class="projects">
+            <h1>Page not found</h1>
+            <p class="lead">There is nothing at this address. Go to the <a href="/">front page</a> or see the <a href="/projects/">projects</a>.</p>
+        </main>
+
+
+        <div id="footer"></div>
+
+        <script src="/head.js"></script>
+    </body>
+</html>

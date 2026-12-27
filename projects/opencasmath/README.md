@@ -38,6 +38,7 @@ Then open http://localhost:8000. There is nothing to install or build. The first
 | New math line below a result | click the blue, then `Enter` |
 | Copy a result | click it, then `Ctrl/⌘ C`; drag or double-click for one number. It pastes as math, as a formula in text, and as Python elsewhere; plots as pictures |
 | Products of vectors | `u.v` or `u*v` (dot), `cross(u,v)`, `inner(u,v)` (the second is conjugated), `outer(u,v)`, `norm(v)`, or the left palette: u•v, u×v, ⟨u,v⟩, u⊗v, ‖v‖ |
+| Number format | **Number format** on the right: normal (exact), decimal, scientific (1.5 · 10³) or currency ($1,500.00). It changes how a result is shown, not its value, and is saved with the worksheet |
 | Units | **Units** on the left, `Ctrl/⌘ Shift U`, or type `Unit(km/h)`; shown as ⟦km/h⟧. `60⟦km/h⟧ 2⟦h⟧` gives 120 km |
 | Convert units | the buttons under **Units** on the right, or `convert(x, ⟦m/s⟧)`; `dimension(x)` says what something measures |
 | See which units cancel | happens by itself: the result shows them crossed out |

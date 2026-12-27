@@ -22,5 +22,15 @@ function markCurrentPage() {
     }
 }
 
-loadPart("header", "header.html").then(markCurrentPage);
-loadPart("footer", "footer.html");
+// Shows / instead of /index.html, and /projects/ instead of /projects/index.html
+function shortenAddress() {
+    const short = location.pathname.replace(/\/index\.html$/, "/");
+
+    if (location.protocol !== "file:" && short !== location.pathname) {
+        history.replaceState(null, "", short + location.search + location.hash);
+    }
+}
+
+shortenAddress();
+loadPart("header", "/header.html").then(markCurrentPage);
+loadPart("footer", "/footer.html");

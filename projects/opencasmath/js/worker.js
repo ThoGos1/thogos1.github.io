@@ -30,7 +30,7 @@ const handlers = {
     const result = runner.run(JSON.stringify(m), item => postMessage({ type: 'out', id: m.id, item: JSON.parse(item) }));
     return JSON.parse(result);
   },
-  rerender: m => JSON.parse(runner.rerender(m.doc, m.block, m.digits ?? undefined, m.shown_as ?? undefined, !!m.axes)),
+  rerender: m => JSON.parse(runner.rerender(m.doc, m.block, m.digits ?? undefined, m.shown_as ?? undefined, !!m.axes, m.format ?? undefined)),
   replot: m => JSON.parse(runner.replot(m.doc, m.block, m.n, JSON.stringify(m.look))),
   variables: m => JSON.parse(runner.variables(m.doc)),
   reset: m => { runner.reset(m.doc); },
