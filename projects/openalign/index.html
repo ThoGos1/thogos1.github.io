@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OpenAlign</title>
+<meta name="description" content="Align protein and DNA sequences with Clustal Omega or ClustalW and draw readable phylogenetic trees, in the browser.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/app.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body class="empty">
+<header>
+  <div id="band">
+    <button id="logo" data-do="home" title="Front page"><img src="favicon.svg" width="30" height="30" alt=""><strong>OpenAlign</strong></button>
+    <button data-do="open" title="Open sequences, an alignment or a tree (Ctrl/⌘ O)">Open</button>
+    <button data-do="add" class="need" title="Add sequences to the ones that are open">Add</button>
+    <button data-do="paste" title="Paste sequences as text">Paste</button>
+    <button data-do="save" class="need" title="Save the alignment or a picture of it (Ctrl/⌘ S)">Save…</button>
+    <span class="space"></span>
+    <span id="title"></span>
+    <button data-do="undo" class="need" title="Undo (Ctrl/⌘ Z)">Undo</button>
+    <button data-do="redo" class="need" title="Redo (Ctrl/⌘ Shift Z)">Redo</button>
+  </div>
+  <div id="ribbon" class="need">
+    <button class="main" data-do="align">Align…</button>
+    <button class="main second" data-do="maketree">Make tree…</button>
+    <label>Colors <select id="palette"></select></label>
+    <label><select id="filled" aria-label="Where the color goes"><option value="1">Filled</option><option value="">Letters only</option></select></label>
+    <span class="group"><button data-do="smaller" title="Zoom out" aria-label="Zoom out"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 13l5 5M5.5 8.5h6"/><circle cx="8.5" cy="8.5" r="6.3"/></svg></button><button data-do="bigger" title="Zoom in" aria-label="Zoom in"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M13 13l5 5M5.5 8.5h6M8.5 5.5v6"/><circle cx="8.5" cy="8.5" r="6.3"/></svg></button></span>
+    <label id="translate" hidden><input type="checkbox" id="asprotein"> Show as protein</label>
+    <label id="codes" hidden><select id="code" aria-label="Genetic code"></select></label>
+    <span class="group"><input type="search" id="find" placeholder="Find residues or a name" aria-label="Find residues or a name" spellcheck="false" autocomplete="off"><span id="hits"></span></span>
+    <span class="space"></span>
+    <div id="views" role="group" aria-label="What is shown"><button data-view="alignment">Alignment</button><button data-view="both">Both</button><button data-view="tree">Tree</button></div>
+  </div>
+</header>
+
+<main>
+  <section id="start">
+    <h1>Align sequences and draw their tree</h1>
+    <p>Drop a file anywhere on this page. Everything is computed in your browser and nothing is uploaded.</p>
+    <div class="row"><button class="main" data-do="open">Open a file</button><button class="plain" data-do="paste">Paste sequences</button></div>
+    <p id="continue" hidden><button class="link" data-do="resume"></button></p>
+    <p class="row">Or try an example: <button class="link" data-example="globins.fasta">20 globins (protein)</button> <button class="link" data-example="cytochrome-b.fasta">11 cytochrome b genes (DNA)</button></p>
+    <dl>
+      <dt>Alignments</dt><dd>FASTA, Clustal .aln, MSF, PHYLIP, NEXUS, Stockholm, PIR, MASE</dd>
+      <dt>Genes and proteins</dt><dd>SnapGene .dna and .prot, Geneious, GenBank, EMBL, UniProt, ApE, Serial Cloner .xdna, Gene Construction Kit .gck</dd>
+      <dt>Sequencing reads</dt><dd>.ab1, .scf</dd>
+      <dt>Structures and trees</dt><dd>PDB, mmCIF, Newick</dd>
+    </dl>
+  </section>
+  <section id="alignment" aria-label="Alignment"><div id="sheet"></div></section>
+  <div id="split" role="separator" aria-label="Drag to resize"></div>
+  <section id="tree" aria-label="Tree">
+    <div id="treebar">
+      <select id="layout" aria-label="Shape of the tree"><option value="rect">Rectangular</option><option value="circle">Circular</option><option value="unrooted">Unrooted</option></select>
+      <label>Support <select id="support"><option value="numbers">Numbers</option><option value="dots">Dots</option><option value="none">Hidden</option></select></label>
+      <label title="Support values below this are not shown">from <input type="number" id="minimum" min="0" max="100" step="5"></label>
+      <label>Text <input type="range" id="font" min="7" max="24"></label>
+      <label class="rect">Rows <input type="range" id="space" min="8" max="50"></label>
+      <label>Size <input type="range" id="size" min="150" max="2400" step="10"></label>
+      <label><input type="checkbox" id="lengths"> Branch lengths</label>
+      <label class="rect"><input type="checkbox" id="alignnames"> Names in line</label>
+      <label><input type="checkbox" id="italic"> Italic</label>
+      <button data-do="midpoint" title="Put the root in the middle of the longest path">Midpoint root</button>
+      <button data-do="ladder" title="Sort the branches by size">Sort</button>
+      <button data-do="treeorder" title="Put the sequences in the same order as in the tree">Order alignment</button>
+      <button data-do="savetree">Save tree…</button>
+    </div>
+    <div id="canvas"></div>
+    <p id="treenote"></p>
+  </section>
+</main>
+
+<div id="picked" hidden></div>
+<footer class="need"><div id="legend"></div><span class="space"></span><span id="hover"></span><span id="state" role="status"></span></footer>
+<a id="licences" href="LICENSES.txt" target="_blank" rel="noopener">Licences and source code</a>
+
+<dialog id="box"></dialog>
+<div id="busy" role="status" hidden><div><strong></strong><p></p><progress></progress><button class="plain" data-do="cancel">Cancel</button></div></div>
+<div id="toast" role="alert" hidden></div>
+<div id="menu" role="menu" hidden></div>
+<div id="drop" hidden>Drop to open</div>
+<input type="file" id="pick" multiple hidden>
+</body>
+</html>
